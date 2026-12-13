@@ -13,10 +13,10 @@
 
 <p align="center">面向 Anbernic RG DS Plus + BananaOS 的 EasyRPG Player 启动器——在掌机上运行 RPG Maker 2000/2003 游戏，中文标题识别、游戏内中文设置面板。</p>
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.2.0"><strong>v0.2.0 · 预发布</strong></a> · BananaOS 0.7.0</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.3.0"><strong>v0.3.0 · 预发布</strong></a> · BananaOS 0.7.0</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.2.0/EasyRPG-v0.2.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 5.6 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.3.0/EasyRPG-v0.3.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 5.6 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
 </p>
 
 ## 这是什么
@@ -35,7 +35,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 
 在 **RG DS Plus**（BananaOS 0.7.0）上：
 
-1. 下载 [v0.2.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.2.0/EasyRPG-v0.2.0-BananaOS-aarch64.zip)；
+1. 下载 [v0.3.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.3.0/EasyRPG-v0.3.0-BananaOS-aarch64.zip)；
 2. 解压到**第一张卡数据分区的根目录**（`/data`），与已有 `store/` 合并；
 3. 运行 `sh /data/store/apps/easyrpg/install.sh`（或直接打开磁贴一次，`launch.sh` 会自动完成）；
 4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `Roms/EASYRPG/`。ZIP 不含任何商业游戏。
@@ -47,7 +47,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 ```sh
 # 在本仓库目录执行（需要把 aarch64 核心放到 packaging/ 旁边）
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.2.0-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.3.0-BananaOS-aarch64.zip
 ```
 
 ## 说明

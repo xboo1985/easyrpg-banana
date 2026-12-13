@@ -216,6 +216,14 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
         sdl.SDL_Quit()
     if result:
         save_lang(result)
+    # 吞掉确认那次按压：等手柄上之前的全部按钮松开再返回列表，
+    # 否则主循环会把同一次按压的上升沿读成“启动第一项”。
+    if joy:
+        for _i in range(100):
+            sdl.SDL_PumpEvents()
+            if not any(sdl.SDL_JoystickGetButton(joy, b) for b in range(18)):
+                break
+            sdl.SDL_Delay(20)
     return result
 
 

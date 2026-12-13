@@ -1,11 +1,11 @@
 #!/bin/sh
-# Build the EasyRPG 0.2.0 install ZIP from this repo's src/ + the aarch64 core.
+# Build the EasyRPG 0.3.0 install ZIP from this repo's src/ + the aarch64 core.
 # Usage: sh packaging/build-package.sh [path-to-easyrpg_libretro.so]
 # Default core: packaging/easyrpg_libretro.so next to this script (or $EASYRPG_CORE).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CORE=${1:-${EASYRPG_CORE:-$ROOT/packaging/easyrpg_libretro.so}}
-OUT=$ROOT/dist/EasyRPG-v0.2.0-BananaOS-aarch64.zip
+OUT=$ROOT/dist/EasyRPG-v0.3.0-BananaOS-aarch64.zip
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 
@@ -17,7 +17,7 @@ rm -f "$STAGE/store/apps/easyrpg/README.md"
 cp "$CORE" "$STAGE/store/apps/easyrpg/runtime/easyrpg_libretro.so"
 cp "$ROOT/packaging/EasyRPG.sh" "$STAGE/store/tiles/EasyRPG.sh"
 [ -f "$ROOT/packaging/icon.png" ] && cp "$ROOT/packaging/icon.png" "$STAGE/store/tiles/media/box/EasyRPG.png" && cp "$ROOT/packaging/icon.png" "$STAGE/store/tiles/media/label/EasyRPG.png"
-printf '0.2.0\n' > "$STAGE/store/apps/easyrpg/VERSION"
+printf '0.3.0\n' > "$STAGE/store/apps/easyrpg/VERSION"
 cp "$ROOT/packaging/install-package.sh" "$STAGE/install.sh"
 
 mkdir -p "$(dirname "$OUT")"
