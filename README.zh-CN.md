@@ -26,7 +26,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 - **双屏游戏选择器** —— 上屏显示游戏列表，扫描两张卡的 `Roms/EASYRPG/` 目录（文件夹型游戏与 `.zip`/`.lzh` 包）；方向键选、**A 启动**，**Start+Select** 或长按返回键退出；
 - **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
 - **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
-- **游戏内中文设置面板** —— 游戏中**长按 HOME** 挂起游戏（不丢进度）打开中文面板（画面比例/着色器/音量/调试模式），B 返回继续；不用去翻 RetroArch 英文菜单；
+- **游戏内退回到主菜单** —— 在游戏中长按select键，倒计时3秒后退出到游戏主菜单，松手倒计时取消，游戏继续。
 - **核心来源** —— libretro 构建农场的 aarch64 `easyrpg_libretro.so`，由 `install.sh` 装入 `/data/retroarch/cores/`，系统启动器通过 `core.easyrpg` 找到它。
 
 界面全部用 Python 3 + 系统 SDL2/TTF（ctypes）实现，无需编译器。
