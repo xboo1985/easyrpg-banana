@@ -1,10 +1,32 @@
 #!/bin/sh
-# 启动 EasyRPG 游戏 + 中文面板守护（长按 HOME 呼出）。
+# 启动 EasyRPG 游戏 + 游戏内退出守护（长按 Select 倒计时退回主菜单）。
 # 由选择器的 launch() 以 exec 方式调用，参数 $1 = 游戏路径。
+# .squashfs/.sqsh 包：先挂到临时目录，找 RPG_RT.ldb 再传给核心；结束自动卸载。
 D=/data/store/apps/easyrpg
 CORE=/data/retroarch/cores/easyrpg_libretro.so
 CFG=/data/retroarch/retroarch.cfg
 GAME=$1
+SQMNT=""
+
+case "$GAME" in
+*.squashfs|*.sqsh|*.SQUASHFS|*.SQSH)
+    SQMNT=/tmp/easyrpg-sq/$(basename "$GAME")
+    mkdir -p "$SQMNT" 2>/dev/null
+    if mount -t squashfs -o loop,ro "$GAME" "$SQMNT" 2>/dev/null; then
+        LDB=$(find "$SQMNT" -maxdepth 2 -iname 'RPG_RT.ldb' 2>/dev/null | head -n1)
+        if [ -n "$LDB" ]; then
+            GAME=$LDB
+        else
+            umount "$SQMNT" 2>/dev/null; SQMNT=""
+        fi
+    else
+        SQMNT=""
+    fi
+    ;;
+esac
+
+cleanup_sq() { [ -n "$SQMNT" ] && umount "$SQMNT" 2>/dev/null; }
+trap cleanup_sq EXIT
 
 [ -f "$CORE" ] && [ -f "$CFG" ] || exec /usr/libexec/banana/run-retroarch easyrpg "$GAME"
 

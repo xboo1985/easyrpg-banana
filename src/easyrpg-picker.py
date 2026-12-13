@@ -66,7 +66,7 @@ def scan_games():
             dirs.sort()
             for f in sorted(files):
                 low = f.lower()
-                if not (low.endswith(".ldb") or low.endswith((".zip", ".lzh")) or low.endswith(".easyrpg")):
+                if not (low.endswith(".ldb") or low.endswith((".zip", ".lzh", ".easyrpg", ".squashfs", ".sqsh"))):
                     continue
                 p = os.path.join(root, f)
                 try:
