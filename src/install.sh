@@ -4,7 +4,20 @@
 set -eu
 D=/data/store/apps/easyrpg
 CORE_DST=/data/retroarch/cores/easyrpg_libretro.so
-mkdir -p /data/retroarch/cores /data/roms/EASYRPG
+mkdir -p /data/retroarch/cores
+# 游戏目录：只用小写 roms/easyrpg（两张卡都建；已有的大写 EASYRPG 是同一目录，不重复建）。
+for base in /data/roms /run/sd2/Roms; do
+    [ -d "$base" ] || continue
+    mkdir -p "$base/easyrpg" 2>/dev/null || continue
+    d="$base/easyrpg"
+    [ -f "$d/README.txt" ] || cat > "$d/README.txt" <<'EOF'
+把 RPG Maker 2000/2003 的游戏文件夹（含 RPG_RT.ldb）放进这个目录，
+或把游戏打包成 .zip，放进本目录即可。打开 EasyRPG 应用即可游玩。
+
+Put your RM2000/2003 game folders (containing RPG_RT.ldb) here,
+or drop .zip packs here. Open the EasyRPG app to play.
+EOF
+done
 if [ ! -f "$CORE_DST" ] && [ -f "$D/runtime/easyrpg_libretro.so" ]; then
     cp "$D/runtime/easyrpg_libretro.so" "$CORE_DST"
 fi
