@@ -1,0 +1,61 @@
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<h1 align="center">EasyRPG for BananaOS</h1>
+
+<p align="center">
+  <a href="assets/logo.png"><img src="assets/logo.png" width="120" height="120" alt="EasyRPG for BananaOS 图标"></a>
+</p>
+
+<p align="center">
+  <a href="assets/current-release.svg"><img src="assets/current-release.svg" alt="当前版本"></a>
+  <a href="assets/github-downloads.svg"><img src="assets/github-downloads.svg" alt="GitHub 发布包下载总量"></a>
+</p>
+
+<p align="center">面向 Anbernic RG DS Plus + BananaOS 的 EasyRPG Player 启动器——在掌机上运行 RPG Maker 2000/2003 游戏，中文标题识别、游戏内中文设置面板。</p>
+
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.1.0"><strong>v0.1.0 · 预发布</strong></a> · BananaOS 0.7.0</p>
+
+<p align="center">
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.1.0/EasyRPG-v0.1.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 5.6 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
+</p>
+
+## 这是什么
+
+EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.1.1）。本仓库是为 RG DS Plus + BananaOS 做的一个商店应用：
+
+- **双屏游戏选择器** —— 上屏显示游戏列表，扫描两张卡的 `Roms/EASYRPG/` 目录（文件夹型游戏与 `.zip`/`.lzh` 包）；方向键选、**A 启动**，**Start+Select** 或长按返回键退出；
+- **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
+- **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
+- **游戏内中文设置面板** —— 游戏中**长按 HOME** 挂起游戏（不丢进度）打开中文面板（画面比例/着色器/音量/调试模式），B 返回继续；不用去翻 RetroArch 英文菜单；
+- **核心来源** —— libretro 构建农场的 aarch64 `easyrpg_libretro.so`，由 `install.sh` 装入 `/data/retroarch/cores/`，系统启动器通过 `core.easyrpg` 找到它。
+
+界面全部用 Python 3 + 系统 SDL2/TTF（ctypes）实现，无需编译器。
+
+## 在 BananaOS 0.7.0 上安装
+
+在 **RG DS Plus**（BananaOS 0.7.0）上：
+
+1. 下载 [v0.1.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.1.0/EasyRPG-v0.1.0-BananaOS-aarch64.zip)；
+2. 解压到**第一张卡数据分区的根目录**（`/data`），与已有 `store/` 合并；
+3. 运行 `sh /data/store/apps/easyrpg/install.sh`（或直接打开磁贴一次，`launch.sh` 会自动完成）；
+4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `Roms/EASYRPG/`。ZIP 不含任何商业游戏。
+
+选择器操作：方向键选、**A 启动**、**Y 设置**、**Start+Select**/长按返回退出。
+
+## 构建 / 打包
+
+```sh
+# 在本仓库目录执行（需要把 aarch64 核心放到 packaging/ 旁边）
+sh packaging/build-package.sh /path/to/easyrpg_libretro.so
+# -> dist/EasyRPG-v0.1.0-BananaOS-aarch64.zip
+```
+
+## 说明
+
+- 本机 RetroArch 编译时未包含中文语言包，内置菜单始终是英文；本应用的中文设置面板即为替代。
+- GBK 映射表在打包时由 CP936 映射生成，重新生成：`packaging/gen-gbk-table.py`。
+- 卸载：删除 `/data/store/apps/easyrpg`、磁贴、`/data/retroarch/cores/easyrpg_libretro.so`，并删除 `/data/banana/systems.conf` 里的 `[easyrpg]` 段。
+
+## 来源与致谢
+
+见 [THIRD_PARTY.md](THIRD_PARTY.md)。EasyRPG Player 与 liblcf 为 GPLv3（仓库：https://github.com/EasyRPG/Player）。

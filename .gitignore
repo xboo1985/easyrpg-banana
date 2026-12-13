@@ -1,0 +1,8 @@
+# build artifacts / downloaded core (distributed via Release assets)
+dist/
+packaging/easyrpg_libretro.so
+*.so
+__pycache__/
+*.pyc
+ui-lang.conf
+menu-settings.conf
