@@ -30,10 +30,51 @@ if ! grep -qi '^\[easyrpg\]' "$SYS"; then
         echo '[easyrpg]'
         echo 'name = EasyRPG (RPG Maker 2000/2003)'
         echo 'maker = EasyRPG'
-        echo 'ext = ldb zip lzh easyrpg'
-        echo 'run = /usr/libexec/banana/run-retroarch easyrpg %ROM%'
+        echo 'folder = easyrpg'
+        echo 'ext = ldb zip lzh easyrpg squashfs sqsh'
+        echo 'run = /data/store/apps/easyrpg/launch-game.sh %ROM%'
         echo 'perf = balanced'
     } >> "$SYS"
+else
+    # 已有旧段（0.4.0 前装的）补齐 folder/ext/run 三行，幂等。
+    python3 - "$SYS" <<'PY'
+import re, sys
+p = sys.argv[1]
+text = open(p, encoding="utf-8", errors="ignore").read()
+lines = text.splitlines()
+out, in_sec, seen_keys = [], False, set()
+for ln in lines:
+    s = ln.strip().lower()
+    if s.startswith("[") and s.endswith("]"):
+        if in_sec:
+            for k, v in (("folder", "easyrpg"),
+                         ("ext", "ldb zip lzh easyrpg squashfs sqsh"),
+                         ("run", "/data/store/apps/easyrpg/launch-game.sh %ROM%")):
+                if k not in seen_keys:
+                    out.append("%s = %s" % (k, v))
+        in_sec = (s == "[easyrpg]")
+        seen_keys = set()
+        out.append(ln)
+        continue
+    if in_sec:
+        m = re.match(r"\s*([A-Za-z_]+)\s*=", ln)
+        if m:
+            seen_keys.add(m.group(1).lower())
+            if m.group(1).lower() == "ext":
+                ln = "ext = ldb zip lzh easyrpg squashfs sqsh"
+            elif m.group(1).lower() == "folder":
+                ln = "folder = easyrpg"
+            elif m.group(1).lower() == "run":
+                ln = "run = /data/store/apps/easyrpg/launch-game.sh %ROM%"
+    out.append(ln)
+if in_sec:
+    for k, v in (("folder", "easyrpg"),
+                 ("ext", "ldb zip lzh easyrpg squashfs sqsh"),
+                 ("run", "/data/store/apps/easyrpg/launch-game.sh %ROM%")):
+        if k not in seen_keys:
+            out.append("%s = %s" % (k, v))
+open(p, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
 fi
 # 让正在运行的前端立刻重读系统列表：删除合并缓存由 systems-merge 在前端下次启动时重建；
 # 若前端支持热重扫，文件变化事件会自动触发（实测 tiles 目录有变化事件，系统列表同理）。
