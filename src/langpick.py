@@ -100,12 +100,28 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
     """若已有保存的语言直接返回；否则在当前窗口上显示选择页，返回 'zh'/'en'/None(取消)。
 
     sdl/ttf/ren/win/font/joy 由选择器传入（复用其窗口）；缺省则自开窗口。
+    注意：复用窗口时不重绑 argtypes（选择器已绑好自己的 Color 类），只补本页缺的声明。
     """
     saved = saved_lang()
     if saved:
         return saved
     own = False
-    if sdl is None:
+    _saved = {}
+    if sdl is not None:
+        # 复用选择器的窗口与句柄：其 SDL 函数 argtypes 已绑选择器自己的 Color/Rect 类；
+        # 本页用本模块同名类，ctypes 会严格检查实例类型而报错。
+        # 故进入时临时换绑为本模块的类，退出时还原（单线程顺序执行，无并发冲突）。
+        for obj, attr in ((ttf.TTF_RenderUTF8_Blended, "blended"),
+                          (sdl.SDL_RenderCopy, "copy"),
+                          (sdl.SDL_RenderFillRect, "fill")):
+            try:
+                _saved[attr] = obj.argtypes
+            except Exception:
+                _saved[attr] = None
+        ttf.TTF_RenderUTF8_Blended.argtypes = [VP, ctypes.c_char_p, Color]
+        sdl.SDL_RenderCopy.argtypes = [VP, VP, VP, ctypes.POINTER(Rect)]
+        sdl.SDL_RenderFillRect.argtypes = [VP, ctypes.POINTER(Rect)]
+    else:
         sdl, ttf = _load()
         sdl.SDL_Init(0x00000020 | 0x00002000 | 0x00000200)
         ttf.TTF_Init()
@@ -185,6 +201,13 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
     for t in (t_zh, t_zh_hi, t_en, t_en_hi, t_q, t_hint):
         if t:
             sdl.SDL_DestroyTexture(t)
+    if _saved.get("blended") is not None:
+        try:
+            ttf.TTF_RenderUTF8_Blended.argtypes = _saved["blended"]
+            sdl.SDL_RenderCopy.argtypes = _saved.get("copy") or sdl.SDL_RenderCopy.argtypes
+            sdl.SDL_RenderFillRect.argtypes = _saved.get("fill") or sdl.SDL_RenderFillRect.argtypes
+        except Exception:
+            pass
     if own:
         if font: ttf.TTF_CloseFont(font)
         if font_small: ttf.TTF_CloseFont(font_small)

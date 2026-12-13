@@ -347,6 +347,8 @@ def run_ui(games):
     # 首次启动：先选语言（中文/English），记住后不再问；在设置页可随时切换。
     if saved_lang() is None:
         try:
+            if APP_DIR not in sys.path:
+                sys.path.insert(0, APP_DIR)
             import langpick
             langpick.pick_language(sdl, ttf, ren, win, font, font_small, joy)
         except Exception as e:
