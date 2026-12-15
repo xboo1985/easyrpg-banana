@@ -35,11 +35,15 @@ export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 DRV=/tmp/easyrpg-picker-drivers.cfg
 printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\n' > "$DRV" 2>/dev/null || DRV=""
 
-# 后台起游戏，再起面板守护盯着它
+# 后台起游戏，再起面板守护盯着它。
+# 用 setsid 把 RetroArch 放进它自己的会话/进程组：panel-switcher 的
+# killpg(GPID) 只会命中 RetroArch 本身，不会误杀 run-store-app 的会话
+# （旧写法下二者同组，SIGTERM 会把整个商店应用会话一起带走，
+#  表现为"长按 Select 回到主页后游戏退出"）。
 if [ -n "$DRV" ]; then
-    /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" -L "$CORE" "$GAME" &
+    setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" -L "$CORE" "$GAME" &
 else
-    /usr/bin/retroarch --config "$CFG" -L "$CORE" "$GAME" &
+    setsid /usr/bin/retroarch --config "$CFG" -L "$CORE" "$GAME" &
 fi
 GPID=$!
 sh "$D/panel-switcher.sh" "$GPID" >/dev/null 2>&1 &

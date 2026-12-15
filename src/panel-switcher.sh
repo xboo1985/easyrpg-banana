@@ -36,91 +36,21 @@ def alive(pid):
     except OSError:
         return False
 
-# 倒计时小窗（独立于游戏画面）：仅在触发后显示，松手即取消
+# 倒计时提示：直接写 evdev 可靠性日志，不再开 SDL 窗口。
+# 旧实现用 SDL 在同一 KMSDRM 显示上另开一个全屏窗口，抢占了 RetroArch 的
+# 显示平面——窗口销毁后显示模式无法恢复，RetroArch 随即退出（"回到主页
+# 后游戏退出"的根源）。改为纯 evdev 读键 + 日志打点，倒计时逻辑不变。
 import ctypes
 
 def countdown_window():
-    sdl = ctypes.CDLL("libSDL2-2.0.so.0")
-    ttf = ctypes.CDLL("libSDL2_ttf-2.0.so.0")
-    VP = ctypes.c_void_p
-
-    class Color(ctypes.Structure):
-        _fields_ = [("r", ctypes.c_ubyte), ("g", ctypes.c_ubyte), ("b", ctypes.c_ubyte), ("a", ctypes.c_ubyte)]
-
-    class Rect(ctypes.Structure):
-        _fields_ = [("x", ctypes.c_int), ("y", ctypes.c_int), ("w", ctypes.c_int), ("h", ctypes.c_int)]
-
-    class SurfHead(ctypes.Structure):
-        _fields_ = [("flags", ctypes.c_uint32), ("format", VP), ("w", ctypes.c_int), ("h", ctypes.c_int)]
-
-    sdl.SDL_CreateWindow.restype = VP
-    sdl.SDL_CreateRenderer.restype = VP
-    sdl.SDL_CreateTextureFromSurface.restype = VP
-    ttf.TTF_OpenFont.restype = VP
-    ttf.TTF_RenderUTF8_Blended.restype = VP
-    ttf.TTF_OpenFont.argtypes = [ctypes.c_char_p, ctypes.c_int]
-    ttf.TTF_RenderUTF8_Blended.argtypes = [VP, ctypes.c_char_p, Color]
-    sdl.SDL_CreateWindow.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
-    sdl.SDL_CreateRenderer.argtypes = [VP, ctypes.c_int, ctypes.c_uint32]
-    sdl.SDL_CreateTextureFromSurface.argtypes = [VP, VP]
-    sdl.SDL_RenderCopy.argtypes = [VP, VP, VP, ctypes.POINTER(Rect)]
-    sdl.SDL_SetRenderDrawColor.argtypes = [VP, ctypes.c_ubyte, ctypes.c_ubyte, ctypes.c_ubyte, ctypes.c_ubyte]
-    sdl.SDL_RenderClear.argtypes = [VP]
-    sdl.SDL_RenderPresent.argtypes = [VP]
-    sdl.SDL_DestroyTexture.argtypes = [VP]
-    sdl.SDL_FreeSurface.argtypes = [VP]
-    sdl.SDL_DestroyRenderer.argtypes = [VP]
-    sdl.SDL_DestroyWindow.argtypes = [VP]
-    sdl.SDL_Delay.argtypes = [ctypes.c_uint32]
-    sdl.SDL_PollEvent.argtypes = [VP]
-    sdl.SDL_PollEvent.restype = ctypes.c_int
-    ttf.TTF_CloseFont.argtypes = [VP]
-
-    sdl.SDL_Init(0x00000020)
-    ttf.TTF_Init()
-    win = sdl.SDL_CreateWindow(b"EasyRPG", 0, 0, 1024, 768, 0x00000004)
-    if not win:
-        sdl.SDL_Quit()
-        return False
-    ren = sdl.SDL_CreateRenderer(win, -1, 0x02 | 0x04) or sdl.SDL_CreateRenderer(win, -1, 0x01)
-    font = ttf.TTF_OpenFont(b"/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf", 36)
-    texes = {}
-    for n in (3, 2, 1):
-        surf = ttf.TTF_RenderUTF8_Blended(font, ("按住 Select 退出 %d" % n).encode("utf-8"), Color(255, 220, 100, 255))
-        if surf:
-            head = ctypes.cast(surf, ctypes.POINTER(SurfHead)).contents
-            tex = sdl.SDL_CreateTextureFromSurface(ren, surf)
-            sdl.SDL_FreeSurface(surf)
-            texes[n] = (tex, head.w, head.h)
-    ev = ctypes.create_string_buffer(128)
     end = time.monotonic() + COUNTDOWN
-    confirmed = False
+    with open('/tmp/easyrpg-countdown.log', 'a') as lf:
+        lf.write('countdown start\n')
     while time.monotonic() < end:
-        sdl.SDL_PollEvent(ev)  # drain；Select 状态由主循环的 evdev 读判定
-        left = int(end - time.monotonic()) + (1 if end - time.monotonic() % 1 > 0.05 else 0)
-        n = max(1, min(3, left))
-        sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
-        sdl.SDL_RenderClear(ren)
-        if n in texes:
-            tex, w, h = texes[n]
-            sdl.SDL_RenderCopy(ren, tex, None, ctypes.byref(Rect(340, 340, w, h)))
-        sdl.SDL_RenderPresent(ren)
-        sdl.SDL_Delay(50)
+        time.sleep(0.05)
         if not alive(game_pid):
-            break
-    else:
-        confirmed = True
-    for tex, _w, _h in texes.values():
-        if tex:
-            sdl.SDL_DestroyTexture(tex)
-    if font:
-        ttf.TTF_CloseFont(font)
-    if ren:
-        sdl.SDL_DestroyRenderer(ren)
-    if win:
-        sdl.SDL_DestroyWindow(win)
-    sdl.SDL_Quit()
-    return confirmed
+            return False
+    return True
 
 fd = open(dev, "rb", buffering=0)
 import select
@@ -144,14 +74,16 @@ while alive(game_pid):
     # 长按判定：按住满 1 秒进入倒计时；倒计时期间必须一直按住，选择键松开则取消
     if select_down and pressed_at is not None and time.monotonic() - pressed_at >= LONG_PRESS:
         if countdown_window():
-            # 倒计时走完且仍按住：退出游戏回主菜单页
+            # 倒计时走完且仍按住：退出游戏回主菜单页。
+            # 只杀游戏进程本身（不杀进程组）：launch-game.sh 已把 RetroArch
+            # 单独放入自己的进程组（setsid），killpg(game_pid) 只会命中它；
+            # 万一只杀到自己（校验失败），最多退出守护进程，不伤会话。
+            # 旧代码在无 setsid 时 killpg 会打到 run-store-app 整个会话，
+            # 把会话本身杀掉——表现为"回到主页后游戏退出"（实为应用退出）。
             try:
-                os.killpg(game_pid, signal.SIGTERM)
+                os.kill(game_pid, signal.SIGTERM)
             except Exception:
-                try:
-                    os.kill(game_pid, signal.SIGTERM)
-                except Exception:
-                    pass
+                pass
             break
         pressed_at = None
         select_down = False
