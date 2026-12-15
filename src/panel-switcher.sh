@@ -8,6 +8,7 @@
 
 GAME_PID=$1
 RESTART_MARKER=${2:-/tmp/easyrpg-restart.request}
+RA_CMD_PORT=${3:-55455}
 D=/data/store/apps/easyrpg
 [ -n "$GAME_PID" ] || exit 0
 
@@ -22,12 +23,13 @@ done
 [ -n "$DEV" ] && [ -r "$DEV" ] || exit 0
 
 # 用 python 读事件流（纯标准库 struct 解析 evdev input_event）
-python3 - "$GAME_PID" "$DEV" "$RESTART_MARKER" <<'PYEOF'
-import struct, sys, time, os, signal
+python3 - "$GAME_PID" "$DEV" "$RESTART_MARKER" "$RA_CMD_PORT" <<'PYEOF'
+import struct, sys, time, os, signal, socket
 
 game_pid = int(sys.argv[1])
 dev = sys.argv[2]
 restart_marker = sys.argv[3]
+ra_port = int(sys.argv[4])
 KEY_SELECT = 314  # BTN_SELECT（DL 选择键）
 EV_KEY = 1
 LONG_PRESS = 1.0   # 按住满 1 秒且仍按住，直接退出（无倒计时）；松手取消
@@ -39,10 +41,29 @@ def alive(pid):
     except OSError:
         return False
 
+# 退出兜底：quit_on_close_content 对 EasyRPG 路径只会关内容并停在
+# RetroArch 菜单（返回 GET_STATUS CONTENTLESS），进程不退出。守护定期查询
+# 状态，发现 CONTENTLESS 就发出 QUIT 让进程真正退出，选择器随即重开列表。
+# 查询走双栈：该核心网络命令在无头下绑在系统默认地址，两边都试，避免
+# 单栈查不到。状态名以二进制为准（CONTENTLESS，不是 NO_CONTENT）。
+def ra_query(msg):
+    for fam, addr in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        try:
+            s = socket.socket(fam, socket.SOCK_DGRAM)
+            s.settimeout(0.6)
+            s.sendto(msg, (addr, ra_port))
+            data = s.recvfrom(4096)[0].decode("utf-8", "ignore")
+            s.close()
+            return data
+        except Exception:
+            continue
+    return ""
+
 fd = open(dev, "rb", buffering=0)
 import select
 pressed_at = None
 select_down = False
+last_status_at = 0.0
 while alive(game_pid):
     r, _, _ = select.select([fd], [], [], 0.05)
     if r:
@@ -74,4 +95,11 @@ while alive(game_pid):
         except Exception:
             pass
         break
+    # 内容已关闭（在菜单里）→ 发 QUIT 直退进程，回到游戏列表
+    now = time.monotonic()
+    if now - last_status_at >= 1.0:
+        last_status_at = now
+        st = ra_query(b"GET_STATUS\n")
+        if "CONTENTLESS" in st:
+            ra_query(b"QUIT\n")
 PYEOF
