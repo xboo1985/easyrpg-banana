@@ -359,8 +359,8 @@ def run_ui(games):
     foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · Start+Select 退出 · 长按返回键退出选择器", "D-pad select · A launch · Y settings · Start+Select exit · long-press Home exit picker"), (180, 180, 180))
     # 在游戏中按 Select 是返回游戏主页（退到主菜单），与选择器的退出方式不同；
     # 底栏只提示选择器内的按键，游戏内的 Select 行为在游戏界面另行提示。
-    foot_game_tex, _gw, _gh = make_texture(sdl, ttf, ren, font_small, tr("游戏中长按 Select 约 1 秒倒计时 1.5 秒返回游戏主页（松手取消）",
-                                                                      "In game: hold Select ~1 s, 1.5 s countdown, back to main menu (release cancels)"), (160, 200, 255))
+    foot_game_tex, _gw, _gh = make_texture(sdl, ttf, ren, font_small, tr("游戏中长按 Select 约 1 秒直接返回游戏主页（松手取消）",
+                                                                      "In game: hold Select ~1 s to go back to main menu (release cancels)"), (160, 200, 255))
     item_tex = []  # (tex_norm, tex_hi, w, h)
     for name, _p in games:
         tn, w, h = make_texture(sdl, ttf, ren, font, "　" + name, (220, 220, 220))
