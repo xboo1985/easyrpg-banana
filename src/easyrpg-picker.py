@@ -450,11 +450,11 @@ def run_ui(games):
 
     # 预渲染所有静态文本纹理（只渲染一次，变化时直接 blit）
     title_tex, tw, th = make_texture(sdl, ttf, ren, font, tr("EasyRPG 游戏列表", "EasyRPG Games"), INK)
-    count_tex, _count_w, _count_h = make_texture(
+    count_tex, count_w, count_h = make_texture(
         sdl, ttf, ren, font_small,
         tr("%d 个游戏" % len(games), "%d games" % len(games)), MUTED)
     marker_tex, marker_w, marker_h = make_texture(sdl, ttf, ren, font, "›", ACCENT)
-    detail_action_tex, _daw, _dah = make_texture(
+    detail_action_tex, detail_action_w, detail_action_h = make_texture(
         sdl, ttf, ren, font_small,
         tr("按 A 启动 · Y 设置", "A launch · Y settings"), INK)
     # 底栏一行：选择器按键提示 + 游戏内长按 Select 重启说明
@@ -471,7 +471,7 @@ def run_ui(games):
     for name, path in games:
         badge_text = "%s · %s" % (game_kind(path), card_label(path))
         badge_tex = make_texture(sdl, ttf, ren, font_small, badge_text, MUTED)
-        badge_w = badge_tex[1] if badge_tex else 0
+        badge_w = badge_tex[1]
         fitted = fit_text(ttf, font, name, max(120, LIST_W - 190 - badge_w))
         tn, w, h = make_texture(sdl, ttf, ren, font, fitted, MUTED)
         thi, _, _ = make_texture(sdl, ttf, ren, font, fitted, INK)
@@ -517,7 +517,7 @@ def run_ui(games):
         if title_tex:
             draw_tex(sdl, title_tex, LIST_X, 28, tw, th)
         if count_tex:
-            draw_tex(sdl, count_tex[0], LIST_X + tw + 18, 38, count_tex[1], count_tex[2])
+            draw_tex(sdl, count_tex, LIST_X + tw + 18, 38, count_w, count_h)
         fill_rect(sdl, LIST_X, 76, LIST_W, 2, EDGE)
 
         if not games:
@@ -571,9 +571,9 @@ def run_ui(games):
                 dy += d_meta[2] + 14
             if d_path[0]:
                 draw_tex(sdl, d_path[0], DETAIL_X + 24, dy, d_path[1], d_path[2])
-            if detail_action_tex[0]:
-                draw_tex(sdl, detail_action_tex[0], DETAIL_X + 24,
-                         LIST_TOP + 492, detail_action_tex[1], detail_action_tex[2])
+            if detail_action_tex:
+                draw_tex(sdl, detail_action_tex, DETAIL_X + 24,
+                         LIST_TOP + 492, detail_action_w, detail_action_h)
 
         # One-line controls footer: chip backgrounds under cached text.
         fill_rect(sdl, 0, FOOT_Y - 12, 1024, 64, PANEL)
@@ -676,8 +676,8 @@ def run_ui(games):
         sdl.SDL_Delay(20)
 
     # 清理纹理
-    for tex in (title_tex, count_tex[0] if count_tex else None,
-                marker_tex, detail_action_tex[0] if detail_action_tex else None):
+    for tex in (title_tex, count_tex,
+                marker_tex, detail_action_tex):
         if tex:
             sdl.SDL_DestroyTexture(tex)
     for tex, _w, _h in foot_chips:
