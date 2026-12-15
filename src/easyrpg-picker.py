@@ -216,12 +216,11 @@ def check_env():
 def launch(game_path):
     """启动游戏（普通进程/子进程方式，不 exec 替换自身）。
 
-    设计（与 0.4.1 一致）：游戏里长按 Select 约 1 秒退回 EasyRPG 主页
-    （选择器列表），而不是退回 BananaOS 系统前端。旧写法用 os.execv 把
-    选择器进程替换成游戏，游戏一退选择器也随之结束、只能回系统主页。
-    改为 fork+exec 子进程（或 subprocess 直启 RetroArch），父进程选择器
-    等待结束后重新打开列表，回到 EasyRPG 主页。子进程路径（launch-game.sh）
-    内部已用 setsid 独立启动 RetroArch，守护只向游戏 PID 发信号，不伤会话。
+    游戏以子进程方式运行（不 exec 替换选择器进程）：选择器在游戏返回后
+    重新打开列表；游戏内长按 Select 约 1 秒则由守护写重启标记并终止游戏，
+    launch-game.sh 立即用同一路径重新拉起（重启游戏，不回列表/前端）。
+    子进程路径（launch-game.sh）内部已用 setsid 独立启动 RetroArch，
+    守护只向游戏 PID 发信号，不伤会话。
     """
     import subprocess
     helper = os.path.join(APP_DIR, "launch-game.sh")
@@ -369,10 +368,10 @@ def run_ui(games):
     # 预渲染所有静态文本纹理（只渲染一次，变化时直接 blit）
     title_tex, tw, th = make_texture(sdl, ttf, ren, font, tr("EasyRPG 游戏列表", "EasyRPG Games"))
     foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · Start+Select 退出 · 长按返回键退出选择器", "D-pad select · A launch · Y settings · Start+Select exit · long-press Home exit picker"), (180, 180, 180))
-    # 在游戏中按 Select 是返回游戏主页（退到主菜单），与选择器的退出方式不同；
+    # 在游戏中按 Select 是重启当前游戏（从标题画面重新开始），与选择器的退出方式不同；
     # 底栏只提示选择器内的按键，游戏内的 Select 行为在游戏界面另行提示。
-    foot_game_tex, _gw, _gh = make_texture(sdl, ttf, ren, font_small, tr("游戏中长按 Select 约 1 秒直接返回游戏主页（松手取消）",
-                                                                      "In game: hold Select ~1 s to go back to main menu (release cancels)"), (160, 200, 255))
+    foot_game_tex, _gw, _gh = make_texture(sdl, ttf, ren, font_small, tr("游戏中长按 Select 约 1 秒重启游戏（松手取消）",
+                                                                      "In game: hold Select ~1 s to restart the game (release cancels)"), (160, 200, 255))
     item_tex = []  # (tex_norm, tex_hi, w, h)
     for name, _p in games:
         tn, w, h = make_texture(sdl, ttf, ren, font, "　" + name, (220, 220, 220))
@@ -561,7 +560,7 @@ def main():
     if game_path:
         print("launch:", game_path)
         # 游戏以子进程运行；返回后重开选择器回到 EasyRPG 主页（与设计一致：
-        # 长按 Select 退回 EasyRPG 列表，而非 BananaOS 系统前端）
+        # 长按 Select 在游戏内重启，正常退出才回 EasyRPG 列表）
         try:
             launch(game_path)
         except KeyboardInterrupt:

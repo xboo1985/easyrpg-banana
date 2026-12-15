@@ -26,7 +26,7 @@ EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the 
 - **Dual-screen picker** — game list on the top screen, scanning both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **Start+Select** or long-press Home exits (0.8 s).
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
-- **Return to Main Menu in Game** — Hold the select button in the game for about 1 second, you'll exit to the main menu. Releasing cancels the countdown, and the game continues.
+- **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
 - **Core from the libretro buildbot** — `easyrpg_libretro.so` for aarch64, installed to `/data/retroarch/cores/` by `install.sh`; directly launched by `launch-game.sh` (RetroArch with pinned gl/alsa/udev drivers), so the shelf does not depend on a `core.easyrpg` setting. The pinned build, its source and expected hash are recorded in `packaging/core-info.txt`.
 
 This build has no compiler dependency: the UI is Python 3 + system SDL2/TTF via ctypes.

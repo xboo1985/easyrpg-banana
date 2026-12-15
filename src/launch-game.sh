@@ -1,12 +1,15 @@
 #!/bin/sh
-# 启动 EasyRPG 游戏 + 游戏内退出守护（长按 Select 倒计时退回主菜单）。
-# 由选择器的 launch() 以 exec 方式调用，参数 $1 = 游戏路径。
+# 启动 EasyRPG 游戏 + 游戏内重启守护（长按 Select 约 1 秒重启当前游戏）。
+# 由选择器的 launch() 以子进程方式调用，参数 $1 = 游戏路径。
 # .squashfs/.sqsh 包：先挂到临时目录，找 RPG_RT.ldb 再传给核心；结束自动卸载。
+# 长按 Select 重启：panel-switcher 写标记文件并终止游戏，
+# 本脚本在标记存在时用同一路径立刻重新拉起（不回选择器、不回系统前端）。
 D=/data/store/apps/easyrpg
 CORE=/data/retroarch/cores/easyrpg_libretro.so
 CFG=/data/retroarch/retroarch.cfg
 GAME=$1
 SQMNT=""
+RESTART_MARKER=/tmp/easyrpg-restart.request
 
 case "$GAME" in
 *.squashfs|*.sqsh|*.SQUASHFS|*.SQSH)
@@ -35,21 +38,29 @@ export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 DRV=/tmp/easyrpg-picker-drivers.cfg
 printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\n' > "$DRV" 2>/dev/null || DRV=""
 
-# 后台起游戏，再起面板守护盯着它。
-# 用 setsid 把 RetroArch 放进它自己的会话/进程组：panel-switcher 的
-# killpg(GPID) 只会命中 RetroArch 本身，不会误杀 run-store-app 的会话
-# （旧写法下二者同组，SIGTERM 会把整个商店应用会话一起带走，
-#  表现为"长按 Select 回到主页后游戏退出"）。
-if [ -n "$DRV" ]; then
-    setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" -L "$CORE" "$GAME" &
-else
-    setsid /usr/bin/retroarch --config "$CFG" -L "$CORE" "$GAME" &
-fi
-GPID=$!
-sh "$D/panel-switcher.sh" "$GPID" >/dev/null 2>&1 &
-SPID=$!
-trap 'kill -TERM $SPID $GPID 2>/dev/null; wait $GPID 2>/dev/null; exit 0' TERM INT HUP
-wait $GPID
-RC=$?
-kill $SPID 2>/dev/null
-exit $RC
+# 游戏主循环：正常退出直接结束；收到重启标记则立即用同一游戏重新拉起。
+# 用 setsid 把 RetroArch 放进它自己的会话/进程组：守护的 SIGTERM 只会命中
+# RetroArch 本身，不会误杀 run-store-app 的会话。
+while :; do
+    rm -f "$RESTART_MARKER" 2>/dev/null
+    if [ -n "$DRV" ]; then
+        setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" -L "$CORE" "$GAME" &
+    else
+        setsid /usr/bin/retroarch --config "$CFG" -L "$CORE" "$GAME" &
+    fi
+    GPID=$!
+    sh "$D/panel-switcher.sh" "$GPID" "$RESTART_MARKER" >/dev/null 2>&1 &
+    SPID=$!
+    # 外部信号（系统关应用）时同时收拾游戏和守护，避免残留进程占屏
+    trap 'kill -TERM $SPID $GPID 2>/dev/null; wait $GPID 2>/dev/null; exit 0' TERM INT HUP
+    wait $GPID
+    RC=$?
+    kill $SPID 2>/dev/null
+    wait $SPID 2>/dev/null
+    trap - TERM INT HUP
+    if [ -f "$RESTART_MARKER" ]; then
+        rm -f "$RESTART_MARKER" 2>/dev/null
+        continue
+    fi
+    exit $RC
+done
