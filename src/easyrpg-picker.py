@@ -370,7 +370,7 @@ def run_ui(games):
     # 底栏一行：选择器按键提示 + 游戏内长按 Select 重启说明
     # （选择器退出认双按 B 和长按 Home，底栏只提示双按 B 防误读；
     #  游戏内长按 Select 约 1 秒重启，松手取消）
-    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · 双按 B 退出 · 游戏中长按 Select 重启（松手取消）", "D-pad select · A launch · Y settings · double-tap B exit · in game hold Select to restart (release cancels)"), (180, 180, 180))
+    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("按键提示：A 启动 · Y 设置 · 双按 B 退出 · 游戏中长按 Select 重启（松手取消）", "Controls: A launch · Y settings · double-tap B exit · in game hold Select to restart (release cancels)"), (180, 180, 180))
     item_tex = []  # (tex_norm, tex_hi, w, h)
     for name, _p in games:
         tn, w, h = make_texture(sdl, ttf, ren, font, "　" + name, (220, 220, 220))
