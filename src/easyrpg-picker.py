@@ -367,11 +367,10 @@ def run_ui(games):
 
     # 预渲染所有静态文本纹理（只渲染一次，变化时直接 blit）
     title_tex, tw, th = make_texture(sdl, ttf, ren, font, tr("EasyRPG 游戏列表", "EasyRPG Games"))
-    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · Start+Select 退出 · 长按返回键退出选择器", "D-pad select · A launch · Y settings · Start+Select exit · long-press Home exit picker"), (180, 180, 180))
-    # 在游戏中按 Select 是重启当前游戏（从标题画面重新开始），与选择器的退出方式不同；
-    # 底栏只提示选择器内的按键，游戏内的 Select 行为在游戏界面另行提示。
-    foot_game_tex, _gw, _gh = make_texture(sdl, ttf, ren, font_small, tr("游戏中长按 Select 约 1 秒重启游戏（松手取消）",
-                                                                      "In game: hold Select ~1 s to restart the game (release cancels)"), (160, 200, 255))
+    # 底栏一行：选择器按键提示 + 游戏内长按 Select 重启说明
+    # （选择器退出仍认 Start+Select 和长按 Home，底栏只保留前者防误读；
+    #  游戏内长按 Select 约 1 秒重启，松手取消）
+    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · Start+Select 退出 · 游戏中长按 Select 重启（松手取消）", "D-pad select · A launch · Y settings · Start+Select exit · in game hold Select to restart (release cancels)"), (180, 180, 180))
     item_tex = []  # (tex_norm, tex_hi, w, h)
     for name, _p in games:
         tn, w, h = make_texture(sdl, ttf, ren, font, "　" + name, (220, 220, 220))
@@ -410,10 +409,10 @@ def run_ui(games):
                 draw_tex(sdl, t, 40, y, w, h)
                 y += h + 8
         else:
-            # 每页行数按真实字体高计算，确保列表止于底栏上方（旧逻辑写死 16 行，
+            # 每页行数按真实字体高计算，确保列表止于单行底栏上方（旧逻辑写死 16 行，
             # 字体高变化时最后一行会画到底栏上，两者重叠）
             row_h = (item_tex[0][3] if item_tex else 28) + 10
-            foot_top = 768 - 60 - (_gh + 6 if foot_game_tex else 0) - 12
+            foot_top = 768 - 60 - 12
             # +10 是减去最后一行尾部多余的间距（行底边 = y + (n-1)*row_h + item_h）
             per_page = max(1, (foot_top + 10 - y) // row_h)
             start = max(0, min(idx - per_page // 2, len(games) - per_page)) if len(games) > per_page else 0
@@ -429,12 +428,9 @@ def run_ui(games):
                 else:
                     draw_tex(sdl, tn, 40, y, w, h)
                 y += h + 10
-        # 底栏两行：操作提示 + 游戏内 Select 说明；固定画在最底部，不参与列表分页
-        foot_y = 768 - 60
-        if foot_game_tex:
-            draw_tex(sdl, foot_game_tex, 40, foot_y - _gh - 6, _gw, _gh)
+        # 底栏一行：操作提示 + 游戏内 Select 重启说明；固定画在最底部，不参与列表分页
         if foot_tex:
-            draw_tex(sdl, foot_tex, 40, foot_y, _fw, fh)
+            draw_tex(sdl, foot_tex, 40, 768 - 60, _fw, fh)
         sdl.SDL_RenderPresent(ren)
 
     # 主循环：轮询摇杆状态（边沿检测）+ 键盘事件（非键盘输入时迅速超时）。
@@ -515,7 +511,7 @@ def run_ui(games):
         sdl.SDL_Delay(20)
 
     # 清理纹理
-    for t in (title_tex, foot_tex, foot_game_tex):
+    for t in (title_tex, foot_tex):
         if t:
             sdl.SDL_DestroyTexture(t)
     for tn, thi, _w, _h in item_tex:
