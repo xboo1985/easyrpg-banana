@@ -27,7 +27,7 @@ EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the 
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Return to Main Menu in Game** — Long press the select button in the game; after a 3-second countdown, you'll exit to the main menu. Releasing cancels the countdown, and the game continues.
-- **Core from the libretro buildbot** — `easyrpg_libretro.so` for aarch64, installed to `/data/retroarch/cores/` by `install.sh`; the system launcher picks it up via `core.easyrpg`.
+- **Core from the libretro buildbot** — `easyrpg_libretro.so` for aarch64, installed to `/data/retroarch/cores/` by `install.sh`; directly launched by `launch-game.sh` (RetroArch with pinned gl/alsa/udev drivers), so the shelf does not depend on a `core.easyrpg` setting. The pinned build, its source and expected hash are recorded in `packaging/core-info.txt`.
 
 This build has no compiler dependency: the UI is Python 3 + system SDL2/TTF via ctypes.
 
@@ -58,4 +58,4 @@ sh packaging/build-package.sh /path/to/easyrpg_libretro.so
 
 ## Credits and sources
 
-See [THIRD_PARTY.md](THIRD_PARTY.md). EasyRPG Player and liblcf are GPLv3 (lien: https://github.com/EasyRPG/Player).
+This app's own code is GPL-3.0 (see [LICENSE](LICENSE)). See [THIRD_PARTY.md](THIRD_PARTY.md) for the bundled EasyRPG Player/liblcf core (GPL-3.0), its pinned build and checksums.

@@ -6,3 +6,4 @@ __pycache__/
 *.pyc
 ui-lang.conf
 menu-settings.conf
+VERSION

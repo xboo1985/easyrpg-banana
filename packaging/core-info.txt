@@ -1,0 +1,38 @@
+# Pinned libretro core used by the EasyRPG for BananaOS install ZIP.
+#
+# The core is NOT committed to git (see .gitignore). It is distributed only as
+# part of the Release install ZIP. To rebuild, download the same nightly build
+# from the libretro buildbot and place it here:
+#
+#   Local path expected by packaging/build-package.sh:
+#     packaging/easyrpg_libretro.so   (or pass its path as $1, or set $EASYRPG_CORE)
+#
+# Download (libretro buildbot, aarch64 nightly):
+#   https://buildbot.libretro.com/nightly/linux/aarch64/latest/easyrpg_libretro.so.zip
+#   (extract easyrpg_libretro.so from the zip)
+#
+# The buildbot "latest" directory is a moving target, so this file pins the
+# exact build that was shipped in the v0.4.1 install ZIP. The .so embeds its
+# upstream version string, which we verified by extracting strings from the
+# binary (see below).
+#
+# --- Pinned build (shipped in v0.4.1) ---
+# Upstream version string embedded in the binary:
+#   0.8.1.1-git+21@a3fbb7c-dirty
+# File size: 14621768 bytes
+# MD5 (verified against the shipped file's known digest):
+#   5b2fd2ea3c529877a04b29f6184ae1c4
+# SHA256:
+#   79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d
+# Source upstream repositories:
+#   https://github.com/EasyRPG/Player   (Player 0.8.1.1, GPL-3.0)
+#   https://github.com/EasyRPG/liblcf   (liblcf, GPL-3.0)
+#   libretro wrapper: https://github.com/libretro/easyrpg-libretro
+#
+# To update the core: replace packaging/easyrpg_libretro.so, extract the new
+# embedded version string, update the hashes/size above, and bump VERSION.
+# build-package.sh verifies the core against the MD5 below and refuses to
+# build with an unexpected core unless CORE_SKIP_CHECK=1 is set.
+CORE_MD5=5b2fd2ea3c529877a04b29f6184ae1c4
+CORE_SHA256=79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d
+CORE_UPSTREAM_VERSION=0.8.1.1-git+21@a3fbb7c-dirty
