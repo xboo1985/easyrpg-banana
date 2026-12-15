@@ -8,6 +8,8 @@
 
 GAME_PID=$1
 RESTART_MARKER=${2:-/tmp/easyrpg-restart.request}
+FIFO=${3:-/tmp/easyrpg-retroarch.cmd}
+RA_LOG=${4:-/tmp/easyrpg-retroarch.log}
 D=/data/store/apps/easyrpg
 [ -n "$GAME_PID" ] || exit 0
 
@@ -22,12 +24,14 @@ done
 [ -n "$DEV" ] && [ -r "$DEV" ] || exit 0
 
 # 用 python 读事件流（纯标准库 struct 解析 evdev input_event）
-python3 - "$GAME_PID" "$DEV" "$RESTART_MARKER" <<'PYEOF'
+python3 - "$GAME_PID" "$DEV" "$RESTART_MARKER" "$FIFO" "$RA_LOG" <<'PYEOF'
 import struct, sys, time, os, signal
 
 game_pid = int(sys.argv[1])
 dev = sys.argv[2]
 restart_marker = sys.argv[3]
+fifo = sys.argv[4]
+ra_log = sys.argv[5]
 KEY_SELECT = 314  # BTN_SELECT（DL 选择键）
 EV_KEY = 1
 LONG_PRESS = 1.0   # 按住满 1 秒且仍按住，直接退出（无倒计时）；松手取消
@@ -39,10 +43,44 @@ def alive(pid):
     except OSError:
         return False
 
+# 退出兜底：游戏里选“退出”后核心卸载内容（日志出现 Unloading game），
+# 但 quit_on_close_content 只关内容、进程停在前端菜单不退出。守护盯日志
+# 新行，见到卸载就往 stdin FIFO 发 QUIT 让进程真退出，选择器随即重开列表。
+# FIFO 由 launch-game.sh 预先打开（fd 3），写端不会阻塞等读者。
+log_offset = 0
+
+def check_log_unloaded():
+    global log_offset
+    try:
+        size = os.path.getsize(ra_log)
+    except OSError:
+        return False
+    if size < log_offset:
+        log_offset = 0
+    if size == log_offset:
+        return False
+    try:
+        with open(ra_log, "rb") as fh:
+            fh.seek(log_offset)
+            chunk = fh.read(size - log_offset)
+            log_offset = size
+    except OSError:
+        return False
+    return b"Unloading game" in chunk
+
+def send_quit():
+    try:
+        fdw = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+        os.write(fdw, b"QUIT\n")
+        os.close(fdw)
+    except OSError:
+        pass
+
 fd = open(dev, "rb", buffering=0)
 import select
 pressed_at = None
 select_down = False
+last_log_at = 0.0
 while alive(game_pid):
     r, _, _ = select.select([fd], [], [], 0.05)
     if r:
@@ -74,4 +112,10 @@ while alive(game_pid):
         except Exception:
             pass
         break
+    # 内容已卸载（游戏里选了退出）→ 发 QUIT 直退进程，回到游戏列表
+    now = time.monotonic()
+    if now - last_log_at >= 0.5:
+        last_log_at = now
+        if check_log_unloaded():
+            send_quit()
 PYEOF

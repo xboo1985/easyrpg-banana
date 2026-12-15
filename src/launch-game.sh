@@ -37,21 +37,29 @@ export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 # 防 null 污染复发：显式三驱动（只读追加，不回写主配置）。
 # quit_on_close_content=true：游戏内选“退出”关闭内容后直接退出 RetroArch，
 # 回到选择器游戏列表，不停在 RetroArch 前端菜单（主配置里该项为 "0"）。
+# stdin 命令（与系统启动器同一接法）：守护从日志发现内容已卸载时往 FIFO
+# 发 QUIT 让进程真正退出（单靠上面一项实测只会停在前端菜单）。
+# config_save_on_exit=false 防止追加项被写回主配置。
+FIFO=/tmp/easyrpg-retroarch.cmd
 DRV=/tmp/easyrpg-picker-drivers.cfg
-printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\n' > "$DRV" 2>/dev/null || DRV=""
+printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\nconfig_save_on_exit = "false"\nstdin_cmd_enable = "true"\n' > "$DRV" 2>/dev/null || DRV=""
 
 # 游戏主循环：正常退出直接结束；收到重启标记则立即用同一游戏重新拉起。
 # 用 setsid 把 RetroArch 放进它自己的会话/进程组：守护的 SIGTERM 只会命中
 # RetroArch 本身，不会误杀 run-store-app 的会话。
 while :; do
     rm -f "$RESTART_MARKER" 2>/dev/null
+    RA_LOG=/tmp/easyrpg-retroarch.log
+    : > "$RA_LOG" 2>/dev/null || RA_LOG=/dev/null
+    rm -f "$FIFO" 2>/dev/null; mkfifo -m 600 "$FIFO" 2>/dev/null || FIFO=/dev/null
+    [ "$FIFO" != /dev/null ] && exec 3<>"$FIFO"
     if [ -n "$DRV" ]; then
-        setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" -L "$CORE" "$GAME" &
+        setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
     else
-        setsid /usr/bin/retroarch --config "$CFG" -L "$CORE" "$GAME" &
+        setsid /usr/bin/retroarch --config "$CFG" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
     fi
     GPID=$!
-    sh "$D/panel-switcher.sh" "$GPID" "$RESTART_MARKER" >/dev/null 2>&1 &
+    sh "$D/panel-switcher.sh" "$GPID" "$RESTART_MARKER" "$FIFO" "$RA_LOG" >/dev/null 2>&1 &
     SPID=$!
     # 外部信号（系统关应用）时同时收拾游戏和守护，避免残留进程占屏
     trap 'kill -TERM $SPID $GPID 2>/dev/null; wait $GPID 2>/dev/null; exit 0' TERM INT HUP
@@ -60,6 +68,7 @@ while :; do
     kill $SPID 2>/dev/null
     wait $SPID 2>/dev/null
     trap - TERM INT HUP
+    [ "$FIFO" != /dev/null ] && exec 3>&- 2>/dev/null; rm -f "$FIFO" 2>/dev/null; FIFO=/dev/null
     if [ -f "$RESTART_MARKER" ]; then
         rm -f "$RESTART_MARKER" 2>/dev/null
         continue
