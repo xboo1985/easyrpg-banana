@@ -34,9 +34,11 @@ trap cleanup_sq EXIT
 [ -f "$CORE" ] && [ -f "$CFG" ] || exec /usr/libexec/banana/run-retroarch easyrpg "$GAME"
 
 export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
-# 防 null 污染复发：显式三驱动（只读追加，不回写主配置）
+# 防 null 污染复发：显式三驱动（只读追加，不回写主配置）。
+# quit_on_close_content=true：游戏内选“退出”关闭内容后直接退出 RetroArch，
+# 回到选择器游戏列表，不停在 RetroArch 前端菜单（主配置里该项为 "0"）。
 DRV=/tmp/easyrpg-picker-drivers.cfg
-printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\n' > "$DRV" 2>/dev/null || DRV=""
+printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\n' > "$DRV" 2>/dev/null || DRV=""
 
 # 游戏主循环：正常退出直接结束；收到重启标记则立即用同一游戏重新拉起。
 # 用 setsid 把 RetroArch 放进它自己的会话/进程组：守护的 SIGTERM 只会命中

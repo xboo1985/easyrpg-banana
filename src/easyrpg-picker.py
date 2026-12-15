@@ -237,7 +237,9 @@ def launch(game_path):
         drv_cfg = "/tmp/easyrpg-picker-drivers.cfg"
         try:
             with open(drv_cfg, "w") as fh:
-                fh.write('video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\n')
+                # quit_on_close_content: closing content in game quits RetroArch
+                # straight back to the picker list (same as launch-game.sh)
+                fh.write('video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\n')
         except OSError:
             drv_cfg = None
         argv = ["/usr/bin/retroarch", "--config", cfg]
