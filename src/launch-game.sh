@@ -37,25 +37,21 @@ export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 # 防 null 污染复发：显式三驱动（只读追加，不回写主配置）。
 # quit_on_close_content=true：游戏内选“退出”关闭内容后直接退出 RetroArch，
 # 回到选择器游戏列表，不停在 RetroArch 前端菜单（主配置里该项为 "0"）。
-# 实测该项单独不足以让进程退出（只关内容、停菜单），故再打开网络命令
-# 端口，由 panel-switcher 查询 CONTENTLESS 后发 QUIT 兜底退出（见守护）。
-# config_save_on_exit=false 防止追加项被写回主配置。
-RA_CMD_PORT=55455
 DRV=/tmp/easyrpg-picker-drivers.cfg
-printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\nconfig_save_on_exit = "false"\nnetwork_cmd_enable = "true"\nnetwork_cmd_port = "%s"\n' "$RA_CMD_PORT" > "$DRV" 2>/dev/null || DRV=""
+printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\n' > "$DRV" 2>/dev/null || DRV=""
 
 # 游戏主循环：正常退出直接结束；收到重启标记则立即用同一游戏重新拉起。
-# 走系统启动器 run-retroarch easyrpg（与 GBA 等系统同一条路）：它负责
-# 屏幕租约/单屏、stdin 命令通道和退出收尾。直启 /usr/bin/retroarch 在这台
-# 机器上会 KMS 模式切换失败（Error when switching mode）直接闪退，已弃用。
-# 启动器内部以 setsid 的会话等待 RetroArch 退出，守护的 SIGTERM 只需命中
-# 游戏进程组，不会误杀 run-store-app 的会话。
-export BANANA_SYSTEM=${BANANA_SYSTEM:-easyrpg}
+# 用 setsid 把 RetroArch 放进它自己的会话/进程组：守护的 SIGTERM 只会命中
+# RetroArch 本身，不会误杀 run-store-app 的会话。
 while :; do
     rm -f "$RESTART_MARKER" 2>/dev/null
-    setsid /usr/libexec/banana/run-retroarch easyrpg "$GAME" &
+    if [ -n "$DRV" ]; then
+        setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" -L "$CORE" "$GAME" &
+    else
+        setsid /usr/bin/retroarch --config "$CFG" -L "$CORE" "$GAME" &
+    fi
     GPID=$!
-    sh "$D/panel-switcher.sh" "$GPID" "$RESTART_MARKER" "$RA_CMD_PORT" >/dev/null 2>&1 &
+    sh "$D/panel-switcher.sh" "$GPID" "$RESTART_MARKER" >/dev/null 2>&1 &
     SPID=$!
     # 外部信号（系统关应用）时同时收拾游戏和守护，避免残留进程占屏
     trap 'kill -TERM $SPID $GPID 2>/dev/null; wait $GPID 2>/dev/null; exit 0' TERM INT HUP
