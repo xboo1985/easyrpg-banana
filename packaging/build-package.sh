@@ -35,7 +35,8 @@ if [ -n "$EXPECTED_MD5" ] && [ "${CORE_SKIP_CHECK:-0}" != "1" ]; then
 fi
 
 mkdir -p "$STAGE/store/apps/easyrpg/runtime" "$STAGE/store/tiles/media/box" "$STAGE/store/tiles/media/label"
-cp "$ROOT/src/"* "$STAGE/store/apps/easyrpg/"
+cp "$ROOT/src/"* "$STAGE/store/apps/easyrpg/" 2>/dev/null || true
+rm -rf "$STAGE/store/apps/easyrpg/__pycache__"
 rm -f "$STAGE/store/apps/easyrpg/README.md"
 # Ship the license/credits next to the app: the core is GPL-3.0, so its terms
 # and the pinned-build record travel with the install ZIP.

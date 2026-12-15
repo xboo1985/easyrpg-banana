@@ -13,10 +13,10 @@
 
 <p align="center">An EasyRPG Player launcher for the Anbernic RG DS Plus on BananaOS — play RPG Maker 2000/2003 games with a Chinese-friendly picker and in-game Chinese settings panel.</p>
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.4.1"><strong>v0.4.1 · Pre-release</strong></a> · BananaOS 0.7.0</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.4.2"><strong>v0.4.2 · Pre-release</strong></a> · BananaOS 0.7.0</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.4.1/EasyRPG-v0.4.1-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 5.6 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.4.2/EasyRPG-v0.4.2-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 5.6 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
 ## What this is
@@ -35,7 +35,7 @@ This build has no compiler dependency: the UI is Python 3 + system SDL2/TTF via 
 
 On **RG DS Plus** (BananaOS 0.7.0):
 
-1. Download the [v0.4.1 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.4.1/EasyRPG-v0.4.1-BananaOS-aarch64.zip).
+1. Download the [v0.4.2 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.4.2/EasyRPG-v0.4.2-BananaOS-aarch64.zip).
 2. Extract it to the **root of the first card's data partition** (`/data`). Merge `store/` with the existing folder.
 3. Run `sh /data/store/apps/easyrpg/install.sh` (or just open the tile once — `launch.sh` installs on first start).
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
@@ -47,7 +47,7 @@ Controls in the picker: D-pad select, **A** launch, **Y** settings, **Start+Sele
 ```sh
 # from this repo: build the install ZIP (needs the aarch64 core next to packaging/)
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.4.1-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.4.2-BananaOS-aarch64.zip
 ```
 
 ## Notes
