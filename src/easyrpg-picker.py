@@ -531,7 +531,10 @@ def run_ui(games):
             text_h = item_tex[0][5] if item_tex else 28
             row_h = text_h + 14
             list_bottom = FOOT_Y - 12
-            per_page = max(1, (list_bottom - LIST_TOP) // row_h)
+            # Rows advance by row_h + ROW_GAP, but the final row needs no
+            # trailing gap. Counting the gap here keeps the last card
+            # above the footer instead of drawing it underneath.
+            per_page = max(1, (list_bottom - LIST_TOP + ROW_GAP) // (row_h + ROW_GAP))
             start = max(0, min(idx - per_page // 2, len(games) - per_page)) if len(games) > per_page else 0
             y = LIST_TOP
             for i in range(start, min(len(games), start + per_page)):
