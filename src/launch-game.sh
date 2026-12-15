@@ -51,8 +51,15 @@ while :; do
     rm -f "$RESTART_MARKER" 2>/dev/null
     RA_LOG=/tmp/easyrpg-retroarch.log
     : > "$RA_LOG" 2>/dev/null || RA_LOG=/dev/null
-    rm -f "$FIFO" 2>/dev/null; mkfifo -m 600 "$FIFO" 2>/dev/null || FIFO=/dev/null
-    [ "$FIFO" != /dev/null ] && exec 3<>"$FIFO"
+    # FIFO 必须建成功：建失败时把命令直接打到日志并中止本局，而不是
+    # 静默降级到 /dev/null 后假装 QUIT 已发送（06 事故：mkfifo 失败导致
+    # FIFO=/dev/null，QUIT 消失，菜单残留进程等不到退出）。
+    rm -f "$FIFO" 2>/dev/null
+    if ! mkfifo -m 600 "$FIFO" 2>/dev/null; then
+        echo "launch-game: cannot create FIFO $FIFO, refusing to start without quit channel" >&2
+        exit 1
+    fi
+    exec 3<>"$FIFO"
     if [ -n "$DRV" ]; then
         setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
     else
@@ -68,7 +75,7 @@ while :; do
     kill $SPID 2>/dev/null
     wait $SPID 2>/dev/null
     trap - TERM INT HUP
-    [ "$FIFO" != /dev/null ] && exec 3>&- 2>/dev/null; rm -f "$FIFO" 2>/dev/null; FIFO=/dev/null
+    exec 3>&- 2>/dev/null; rm -f "$FIFO" 2>/dev/null
     if [ -f "$RESTART_MARKER" ]; then
         rm -f "$RESTART_MARKER" 2>/dev/null
         continue
