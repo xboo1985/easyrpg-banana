@@ -1,5 +1,5 @@
 #!/bin/sh
-# 游戏内退出主菜单守护：长按 Select 键约 1 秒后显示 3 秒倒计时，
+# 游戏内退出主菜单守护：长按 Select 键约 1 秒后进入 1.5 秒倒计时，
 # 倒计时结束仍按住则退出游戏、回到游戏主菜单页面（前端列表页）。
 # 由 launch-game.sh 以后台方式拉起，参数 $1 = retroarch PID。
 # 必须在同一会话内运行（run-store-app 的会话），保证能拿到显示与输入。
@@ -27,7 +27,7 @@ dev = sys.argv[2]
 KEY_SELECT = 314  # BTN_SELECT（DL 选择键）
 EV_KEY = 1
 LONG_PRESS = 1.0   # 长按 1 秒后开始倒计时
-COUNTDOWN = 3.0    # 倒计时 3 秒，仍按住才退出
+COUNTDOWN = 1.5    # 倒计时 1.5 秒，仍按住才退出（松手取消）
 
 def alive(pid):
     try:
