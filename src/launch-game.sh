@@ -50,6 +50,7 @@ printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_
 # 机器上会 KMS 模式切换失败（Error when switching mode）直接闪退，已弃用。
 # 启动器内部以 setsid 的会话等待 RetroArch 退出，守护的 SIGTERM 只需命中
 # 游戏进程组，不会误杀 run-store-app 的会话。
+export BANANA_SYSTEM=${BANANA_SYSTEM:-easyrpg}
 while :; do
     rm -f "$RESTART_MARKER" 2>/dev/null
     setsid /usr/libexec/banana/run-retroarch easyrpg "$GAME" &
