@@ -214,16 +214,27 @@ def check_env():
 
 
 def launch(game_path):
-    # 交给 launch-game.sh：它负责挂守护（长按 HOME 呼出中文面板，不丢进度）
-    # 并用正确的三驱动直启核心；配置异常时回退到系统启动器。
+    """启动游戏（普通进程/子进程方式，不 exec 替换自身）。
+
+    设计（与 0.4.1 一致）：游戏里长按 Select 约 1 秒退回 EasyRPG 主页
+    （选择器列表），而不是退回 BananaOS 系统前端。旧写法用 os.execv 把
+    选择器进程替换成游戏，游戏一退选择器也随之结束、只能回系统主页。
+    改为 fork+exec 子进程（或 subprocess 直启 RetroArch），父进程选择器
+    等待结束后重新打开列表，回到 EasyRPG 主页。子进程路径（launch-game.sh）
+    内部已用 setsid 独立启动 RetroArch，守护只向游戏 PID 发信号，不伤会话。
+    """
+    import subprocess
     helper = os.path.join(APP_DIR, "launch-game.sh")
     if os.path.isfile(helper):
-        os.execv("/bin/sh", ["/bin/sh", helper, game_path])
+        # 子进程起游戏；等待它退出后回选择器重开列表（EasyRPG 主页）
+        subprocess.run(["/bin/sh", helper, game_path])
+        return
     core = os.path.join(CORE_DIR, CORE_NAME)
     cfg = "/data/retroarch/retroarch.cfg"
     if os.path.isfile(core) and os.path.isfile(cfg):
-        os.environ["HOME"] = "/data/retroarch"
-        os.environ["XDG_CONFIG_HOME"] = "/data/retroarch"
+        env = dict(os.environ)
+        env["HOME"] = "/data/retroarch"
+        env["XDG_CONFIG_HOME"] = "/data/retroarch"
         drv_cfg = "/tmp/easyrpg-picker-drivers.cfg"
         try:
             with open(drv_cfg, "w") as fh:
@@ -234,8 +245,9 @@ def launch(game_path):
         if drv_cfg:
             argv += ["--appendconfig", drv_cfg]
         argv += ["-L", core, game_path]
-        os.execv("/usr/bin/retroarch", argv)
-    os.execv(RUN_RETROARCH, [RUN_RETROARCH, "easyrpg", game_path])
+        subprocess.run(argv, env=env)
+        return
+    subprocess.run([RUN_RETROARCH, "easyrpg", game_path])
 
 
 # ---------------- SDL 界面（ctypes） ----------------
@@ -548,7 +560,13 @@ def main():
         return 42
     if game_path:
         print("launch:", game_path)
-        launch(game_path)
+        # 游戏以子进程运行；返回后重开选择器回到 EasyRPG 主页（与设计一致：
+        # 长按 Select 退回 EasyRPG 列表，而非 BananaOS 系统前端）
+        try:
+            launch(game_path)
+        except KeyboardInterrupt:
+            pass
+        return main()
     return 0
 
 
