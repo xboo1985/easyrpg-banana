@@ -15,7 +15,7 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          packaging/gen-gbk-table.py packaging/install-package.sh \
          src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py \
          src/launch.sh src/launch-game.sh src/panel-switcher.sh src/install.sh \
-         src/gbk_table.bin; do
+         src/gbk_table.bin src/icon.png; do
     [ -f "$f" ] || bad "missing file: $f"
 done
 [ "$FAIL" = 0 ] && note "  all present"
@@ -82,6 +82,7 @@ want = {
     'store/apps/easyrpg/gbk_table.bin': None,
     'store/apps/easyrpg/LICENSE': None,
     'store/apps/easyrpg/THIRD_PARTY.md': None,
+    'store/apps/easyrpg/icon.png': None,
     'store/apps/easyrpg/runtime/easyrpg_libretro.so': None,
     'store/apps/easyrpg/runtime/core-info.txt': None,
     'store/tiles/EasyRPG.sh': None,

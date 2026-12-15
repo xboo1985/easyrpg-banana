@@ -76,6 +76,40 @@ if in_sec:
 open(p, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
 fi
+# 系统货架图标：主题按系统 id 取图标（未设置时 easyrpg 与 openbor 等共用
+# sword.png）。当前用户主题里写入 easyrpg 专属映射，指向应用内 icon.png；
+# 找不到当前主题或主题不可解析时跳过（不影响其余安装步骤）。
+python3 - "$D/icon.png" <<'PY'
+import json, os, re, sys
+icon = sys.argv[1]
+settings = "/data/banana/settings.conf"
+theme_name = None
+try:
+    for line in open(settings, encoding="utf-8", errors="ignore"):
+        m = re.match(r"\s*theme\s*=\s*(\S+)", line)
+        if m:
+            theme_name = m.group(1)
+            break
+except OSError:
+    pass
+if not theme_name or not os.path.isfile(icon):
+    sys.exit(0)
+base = theme_name.split(":", 1)[-1]
+theme_path = "/data/banana/themes/%s.json" % base
+if not os.path.isfile(theme_path):
+    sys.exit(0)
+try:
+    text = open(theme_path, encoding="utf-8").read()
+    parsed = json.loads(re.sub(r"(?m)^[ \t]*//.*$", "", text))
+except Exception:
+    sys.exit(0)
+icons = parsed.get("icons") or {}
+if icons.get("easyrpg") != icon:
+    icons["easyrpg"] = icon
+    parsed["icons"] = icons
+    with open(theme_path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(parsed, ensure_ascii=False, indent=2) + "\n")
+PY
 # 让正在运行的前端立刻重读系统列表：删除合并缓存由 systems-merge 在前端下次启动时重建；
 # 若前端支持热重扫，文件变化事件会自动触发（实测 tiles 目录有变化事件，系统列表同理）。
 [ -f /run/banana/systems.conf ] && /usr/libexec/banana/systems-merge >/dev/null 2>&1 || true
