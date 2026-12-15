@@ -368,9 +368,9 @@ def run_ui(games):
     # 预渲染所有静态文本纹理（只渲染一次，变化时直接 blit）
     title_tex, tw, th = make_texture(sdl, ttf, ren, font, tr("EasyRPG 游戏列表", "EasyRPG Games"))
     # 底栏一行：选择器按键提示 + 游戏内长按 Select 重启说明
-    # （选择器退出仍认 Start+Select 和长按 Home，底栏只保留前者防误读；
+    # （选择器退出认双按 B 和长按 Home，底栏只提示双按 B 防误读；
     #  游戏内长按 Select 约 1 秒重启，松手取消）
-    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · Start+Select 退出 · 游戏中长按 Select 重启（松手取消）", "D-pad select · A launch · Y settings · Start+Select exit · in game hold Select to restart (release cancels)"), (180, 180, 180))
+    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("方向键选择 · A 启动 · Y 设置 · 双按 B 退出 · 游戏中长按 Select 重启（松手取消）", "D-pad select · A launch · Y settings · double-tap B exit · in game hold Select to restart (release cancels)"), (180, 180, 180))
     item_tex = []  # (tex_norm, tex_hi, w, h)
     for name, _p in games:
         tn, w, h = make_texture(sdl, ttf, ren, font, "　" + name, (220, 220, 220))
@@ -384,7 +384,8 @@ def run_ui(games):
             empty_tex.append((t, w, h))
 
     # 设备手柄映射（retrogame_joypad，实测 a:b0/b:b1）：物理 A 键报 0、B 键报 1（与常见命名相反），
-    # 故启动键取物理 A=0。方向 up=13 down=14 left=15 right=16；退出用 Start+Select 组合防误触。
+    # 故启动键取物理 A=0。方向 up=13 down=14 left=15 right=16；退出用双按 B 键
+    # （0.5 秒内按两次）防误触，长按 HOME（0.8 秒）仍可退出但底栏不再提示。
     BTN_A, BTN_B = 1, 0
     BTN_SELECT, BTN_START = 8, 9
     BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT = 13, 14, 15, 16
@@ -439,6 +440,7 @@ def run_ui(games):
     prev_btn = [0] * 18
     axis_latched = 0  # -1/0/1，松开回死区后复位
     home_since = None  # 长按 HOME（返回键）退出：按住超过 0.8s 触发
+    b_first_at = None  # 双按 B 退出的第一下按下时刻（0.5s 内第二下有效）
     while running:
         # 1) 先把积压事件（键盘/QUIT）读完
         while sdl.SDL_PollEvent(ev):
@@ -459,11 +461,18 @@ def run_ui(games):
             # 摇杆 BUTTON/AXIS 事件在这里只 drain，不处理（状态轮询负责）
         if not running:
             break
-        # 2) 轮询摇杆按钮：退出认 Start+Select 同时按下或长按 HOME（返回键，防误触）；B 不退出。
+        # 2) 轮询摇杆按钮：退出认双按 B（0.5 秒内两次边沿）或长按 HOME（返回键，防误触）。
         if joy:
             cur_btn = [sdl.SDL_JoystickGetButton(joy, b) for b in range(len(prev_btn))]
-            if cur_btn[BTN_START] and cur_btn[BTN_SELECT]:
-                running = False
+            # 双按 B：第二次按下边沿在 0.5 秒窗口内则退出；窗口过期则重新计时
+            if cur_btn[BTN_B] and not prev_btn[BTN_B]:
+                now = time.monotonic()
+                if b_first_at is not None and now - b_first_at <= 0.5:
+                    running = False
+                else:
+                    b_first_at = now
+            elif b_first_at is not None and time.monotonic() - b_first_at > 0.5:
+                b_first_at = None
             if cur_btn[BTN_HOME]:
                 if home_since is None:
                     home_since = time.monotonic()

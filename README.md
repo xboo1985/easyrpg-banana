@@ -23,7 +23,7 @@
 
 EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.1.1). This repository is a BananaOS store app built around it for the RG DS Plus:
 
-- **Dual-screen picker** — game list on the top screen, scanning both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **Start+Select** or long-press Home exits (0.8 s).
+- **Dual-screen picker** — game list on the top screen, scanning both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **double-tap B** (or long-press Home) exits.
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
@@ -40,7 +40,7 @@ On **RG DS Plus** (BananaOS 0.7.0):
 3. Run `sh /data/store/apps/easyrpg/install.sh` (or just open the tile once — `launch.sh` installs on first start).
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
 
-Controls in the picker: D-pad select, **A** launch, **Y** settings, **Start+Select** / long-press Home to exit.
+Controls in the picker: D-pad select, **A** launch, **Y** settings, **double-tap B** / long-press Home to exit.
 
 ## Build / package
 

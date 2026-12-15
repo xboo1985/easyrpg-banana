@@ -23,7 +23,7 @@
 
 EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.1.1）。本仓库是为 RG DS Plus + BananaOS 做的一个商店应用：
 
-- **双屏游戏选择器** —— 上屏显示游戏列表，扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键选、**A 启动**，**Start+Select** 或长按返回键（Home，0.8 秒）退出；
+- **双屏游戏选择器** —— 上屏显示游戏列表，扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键选、**A 启动**，**双按 B**（或长按返回键 Home）退出；
 - **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
 - **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
 - **游戏内重启游戏** —— 在游戏中长按 select 键约 1 秒直接重启当前游戏（从标题画面重新开始）；1 秒内松手取消，游戏继续。
@@ -40,7 +40,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 3. 运行 `sh /data/store/apps/easyrpg/install.sh`（或直接打开磁贴一次，`launch.sh` 会自动完成）；
 4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `roms/easyrpg/`。ZIP 不含任何商业游戏。
 
-选择器操作：方向键选、**A 启动**、**Y 设置**、**Start+Select**/长按返回退出。
+选择器操作：方向键选、**A 启动**、**Y 设置**、**双按 B**/长按返回退出。
 
 ## 构建 / 打包
 
