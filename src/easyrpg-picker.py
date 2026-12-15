@@ -279,6 +279,8 @@ def load_sdl():
         getattr(ttf, fn).restype = VP
     ttf.TTF_OpenFont.argtypes = [ctypes.c_char_p, ctypes.c_int]
     ttf.TTF_RenderUTF8_Blended.argtypes = [VP, ctypes.c_char_p, Color]
+    ttf.TTF_SizeUTF8.restype = ctypes.c_int
+    ttf.TTF_SizeUTF8.argtypes = [VP, ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
     sdl.SDL_CreateWindow.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
     sdl.SDL_CreateRenderer.argtypes = [VP, ctypes.c_int, ctypes.c_uint32]
     sdl.SDL_CreateTextureFromSurface.argtypes = [VP, VP]
@@ -306,6 +308,32 @@ def load_sdl():
     return sdl, ttf
 
 
+def text_pixel_width(ttf, font, text):
+    """Measure UTF-8 text with SDL_ttf; fall back to a conservative estimate."""
+    try:
+        w = ctypes.c_int(0)
+        h = ctypes.c_int(0)
+        if ttf.TTF_SizeUTF8(font, text.encode("utf-8"), ctypes.byref(w), ctypes.byref(h)) == 0:
+            return max(0, w.value)
+    except Exception:
+        pass
+    return len(text) * 20
+
+
+def fit_text(ttf, font, text, max_width):
+    """Return text shortened with ASCII ellipsis so it fits max_width pixels."""
+    if text_pixel_width(ttf, font, text) <= max_width:
+        return text
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if text_pixel_width(ttf, font, text[:mid] + "...") <= max_width:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo].rstrip() + "..."
+
+
 def make_texture(sdl, ttf, renderer, font, text, color=(235, 235, 235)):
     """把一行文字渲染成纹理并缓存，返回 (tex, w, h)。"""
     surf = ttf.TTF_RenderUTF8_Blended(font, text.encode("utf-8"), Color(color[0], color[1], color[2], 255))
@@ -321,6 +349,44 @@ def draw_tex(sdl, tex, x, y, w, h):
     if tex:
         dst = Rect(x, y, w, h)
         sdl.SDL_RenderCopy(sdl._ren, tex, None, ctypes.byref(dst))
+
+
+def fill_rect(sdl, x, y, w, h, color):
+    ren = sdl._ren
+    sdl.SDL_SetRenderDrawColor(ren, color[0], color[1], color[2], 255)
+    rect = Rect(x, y, w, h)
+    sdl.SDL_RenderFillRect(ren, ctypes.byref(rect))
+
+
+def draw_border(sdl, x, y, w, h, color, thick=2):
+    for i in range(thick):
+        fill_rect(sdl, x + i, y + i, w - 2 * i, 1, color)
+        fill_rect(sdl, x + i, y + h - 1 - i, w - 2 * i, 1, color)
+        fill_rect(sdl, x + i, y + i, 1, h - 2 * i, color)
+        fill_rect(sdl, x + w - 1 - i, y + i, 1, h - 2 * i, color)
+
+
+def game_kind(path):
+    low = path.lower()
+    if low.endswith(".ldb"):
+        return "folder"
+    if low.endswith(".squashfs") or low.endswith(".sqsh"):
+        return "squashfs"
+    if low.endswith(".lzh"):
+        return "LZH"
+    if low.endswith(".zip"):
+        return "ZIP"
+    if low.endswith(".easyrpg"):
+        return "EasyRPG"
+    return os.path.splitext(low)[1].lstrip(".").upper() or "game"
+
+
+def card_label(path):
+    if path.startswith("/run/sd2/"):
+        return "SD2"
+    if path.startswith("/data/"):
+        return "SD1"
+    return "ROM"
 
 
 def run_ui(games):
@@ -367,17 +433,61 @@ def run_ui(games):
         except Exception as e:
             print("langpick failed, default zh:", e, file=sys.stderr)
 
+    # BananaOS-inspired presentation on the verified single-window
+    # architecture: Plaza-like neutral panels, EasyRPG purple accent,
+    # card rows, a details pane, and one-line control chips.
+    BG = (35, 39, 45)
+    PANEL = (46, 52, 61)
+    CARD = (53, 59, 67)
+    CARD_SEL = (64, 58, 86)
+    EDGE = (74, 81, 91)
+    ACCENT = (160, 122, 212)
+    INK = (238, 241, 244)
+    MUTED = (170, 179, 189)
+    LIST_X, LIST_W = 28, 600
+    DETAIL_X, DETAIL_W = 652, 344
+    LIST_TOP, FOOT_Y, ROW_GAP = 104, 708, 7
+
     # 预渲染所有静态文本纹理（只渲染一次，变化时直接 blit）
-    title_tex, tw, th = make_texture(sdl, ttf, ren, font, tr("EasyRPG 游戏列表", "EasyRPG Games"))
+    title_tex, tw, th = make_texture(sdl, ttf, ren, font, tr("EasyRPG 游戏列表", "EasyRPG Games"), INK)
+    count_tex, _count_w, _count_h = make_texture(
+        sdl, ttf, ren, font_small,
+        tr("%d 个游戏" % len(games), "%d games" % len(games)), MUTED)
+    marker_tex, marker_w, marker_h = make_texture(sdl, ttf, ren, font, "›", ACCENT)
+    detail_action_tex, _daw, _dah = make_texture(
+        sdl, ttf, ren, font_small,
+        tr("按 A 启动 · Y 设置", "A launch · Y settings"), INK)
     # 底栏一行：选择器按键提示 + 游戏内长按 Select 重启说明
     # （选择器退出认双按 B 和长按 Home，底栏只提示双按 B 防误读；
     #  游戏内长按 Select 约 1 秒重启，松手取消）
-    foot_tex, _fw, fh = make_texture(sdl, ttf, ren, font_small, tr("按键提示：A 启动 · Y 设置 · 双按 B 退出 · 游戏中长按 Select 重启（松手取消）", "Controls: A launch · Y settings · double-tap B exit · in game hold Select to restart (release cancels)"), (180, 180, 180))
-    item_tex = []  # (tex_norm, tex_hi, w, h)
-    for name, _p in games:
-        tn, w, h = make_texture(sdl, ttf, ren, font, "　" + name, (220, 220, 220))
-        thi, _, _ = make_texture(sdl, ttf, ren, font, "▶ " + name, (255, 220, 100))
-        item_tex.append((tn, thi, w, h))
+    foot_chips = []
+    for label in (tr("A 启动", "A launch"), tr("Y 设置", "Y settings"),
+                  tr("双按 B 退出", "double-tap B exit"),
+                  tr("游戏中长按 Select 重启（松手取消）",
+                     "in game hold Select to restart (release cancels)")):
+        foot_chips.append(make_texture(sdl, ttf, ren, font_small, label, INK))
+    item_tex = []  # (tex_norm, tex_hi, badge_tex, badge_w, w, h)
+    detail_tex = []  # (title, meta, path) textures for the selected game
+    for name, path in games:
+        badge_text = "%s · %s" % (game_kind(path), card_label(path))
+        badge_tex = make_texture(sdl, ttf, ren, font_small, badge_text, MUTED)
+        badge_w = badge_tex[1] if badge_tex else 0
+        fitted = fit_text(ttf, font, name, max(120, LIST_W - 190 - badge_w))
+        tn, w, h = make_texture(sdl, ttf, ren, font, fitted, MUTED)
+        thi, _, _ = make_texture(sdl, ttf, ren, font, fitted, INK)
+        item_tex.append((tn, thi, badge_tex, badge_w, w, h))
+
+        if path.lower().endswith(".ldb"):
+            path_text = os.path.basename(os.path.dirname(path)) + "/RPG_RT.ldb"
+        else:
+            path_text = os.path.basename(path)
+        d_title = make_texture(sdl, ttf, ren, font,
+                               fit_text(ttf, font, name, DETAIL_W - 48), INK)
+        d_meta = make_texture(sdl, ttf, ren, font_small,
+                              fit_text(ttf, font_small, badge_text, DETAIL_W - 48), ACCENT)
+        d_path = make_texture(sdl, ttf, ren, font_small,
+                              fit_text(ttf, font_small, path_text, DETAIL_W - 48), MUTED)
+        detail_tex.append((d_title, d_meta, d_path))
     empty_tex = []
     if not games:
         for line in (tr("未找到游戏。把 RM2000/2003 游戏文件夹", "No games found. Put RM2000/2003 folders"),
@@ -401,39 +511,83 @@ def run_ui(games):
     ev = ctypes.create_string_buffer(128)
 
     def draw_frame():
-        sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
+        sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
         sdl.SDL_RenderClear(ren)
-        y = 30
+        # Header: title and count, set in the list column.
         if title_tex:
-            draw_tex(sdl, title_tex, 40, y, tw, th)
-            y += th + 16
+            draw_tex(sdl, title_tex, LIST_X, 28, tw, th)
+        if count_tex:
+            draw_tex(sdl, count_tex[0], LIST_X + tw + 18, 38, count_tex[1], count_tex[2])
+        fill_rect(sdl, LIST_X, 76, LIST_W, 2, EDGE)
+
         if not games:
+            y = 220
             for t, w, h in empty_tex:
-                draw_tex(sdl, t, 40, y, w, h)
+                draw_tex(sdl, t, LIST_X + 20, y, w, h)
                 y += h + 8
+            fill_rect(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, PANEL)
+            draw_border(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, EDGE, 2)
         else:
-            # 每页行数按真实字体高计算，确保列表止于单行底栏上方（旧逻辑写死 16 行，
-            # 字体高变化时最后一行会画到底栏上，两者重叠）
-            row_h = (item_tex[0][3] if item_tex else 28) + 10
-            foot_top = 768 - 60 - 12
-            # +10 是减去最后一行尾部多余的间距（行底边 = y + (n-1)*row_h + item_h）
-            per_page = max(1, (foot_top + 10 - y) // row_h)
+            text_h = item_tex[0][5] if item_tex else 28
+            row_h = text_h + 14
+            list_bottom = FOOT_Y - 12
+            per_page = max(1, (list_bottom - LIST_TOP) // row_h)
             start = max(0, min(idx - per_page // 2, len(games) - per_page)) if len(games) > per_page else 0
+            y = LIST_TOP
             for i in range(start, min(len(games), start + per_page)):
-                tn, thi, w, h = item_tex[i]
-                if i == idx:
-                    # 高亮底条
-                    sdl.SDL_SetRenderDrawColor(ren, 55, 48, 28, 255)
-                    bar = Rect(24, y - 4, 976, h + 8)
-                    sdl.SDL_RenderFillRect(ren, ctypes.byref(bar))
-                    sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
-                    draw_tex(sdl, thi, 40, y, w, h)
-                else:
-                    draw_tex(sdl, tn, 40, y, w, h)
-                y += h + 10
-        # 底栏一行：操作提示 + 游戏内 Select 重启说明；固定画在最底部，不参与列表分页
-        if foot_tex:
-            draw_tex(sdl, foot_tex, 40, 768 - 60, _fw, fh)
+                tn, thi, badge_tex, badge_w, w, h = item_tex[i]
+                selected = (i == idx)
+                fill_rect(sdl, LIST_X, y, LIST_W, h + 8,
+                          CARD_SEL if selected else CARD)
+                draw_border(sdl, LIST_X, y, LIST_W, h + 8,
+                            ACCENT if selected else EDGE, 2 if selected else 1)
+                draw_tex(sdl, thi if selected else tn, LIST_X + 42, y + 4, w, h)
+                if badge_tex[0]:
+                    draw_tex(sdl, badge_tex[0],
+                             LIST_X + LIST_W - badge_w - 18, y + 9,
+                             badge_tex[1], badge_tex[2])
+                if selected and marker_tex:
+                    draw_tex(sdl, marker_tex, LIST_X + 14,
+                             y + (h - marker_h) // 2 + 4, marker_w, marker_h)
+                y += row_h + ROW_GAP
+            if len(games) > per_page:
+                track_h = min(560, per_page * (row_h + ROW_GAP))
+                thumb_h = max(28, track_h * per_page // len(games))
+                thumb_y = LIST_TOP + (track_h - thumb_h) * start // max(1, len(games) - per_page)
+                fill_rect(sdl, LIST_X + LIST_W + 8, LIST_TOP, 6, track_h, PANEL)
+                fill_rect(sdl, LIST_X + LIST_W + 8, thumb_y, 6, thumb_h, ACCENT)
+
+            # Details pane for the current selection.
+            fill_rect(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, PANEL)
+            draw_border(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, EDGE, 2)
+            fill_rect(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 4, ACCENT)
+            d_title, d_meta, d_path = detail_tex[idx]
+            dy = LIST_TOP + 34
+            if d_title[0]:
+                draw_tex(sdl, d_title[0], DETAIL_X + 24, dy, d_title[1], d_title[2])
+                dy += d_title[2] + 18
+            if d_meta[0]:
+                draw_tex(sdl, d_meta[0], DETAIL_X + 24, dy, d_meta[1], d_meta[2])
+                dy += d_meta[2] + 14
+            if d_path[0]:
+                draw_tex(sdl, d_path[0], DETAIL_X + 24, dy, d_path[1], d_path[2])
+            if detail_action_tex[0]:
+                draw_tex(sdl, detail_action_tex[0], DETAIL_X + 24,
+                         LIST_TOP + 492, detail_action_tex[1], detail_action_tex[2])
+
+        # One-line controls footer: chip backgrounds under cached text.
+        fill_rect(sdl, 0, FOOT_Y - 12, 1024, 64, PANEL)
+        fill_rect(sdl, 0, FOOT_Y - 12, 1024, 2, EDGE)
+        x = LIST_X
+        for tex, w, h in foot_chips:
+            chip_w = w + 28
+            fill_rect(sdl, x, FOOT_Y + 4, chip_w, 38, CARD)
+            draw_border(sdl, x, FOOT_Y + 4, chip_w, 38, EDGE, 1)
+            if tex:
+                draw_tex(sdl, tex, x + 14, FOOT_Y + 13, w, h)
+            x += chip_w + 10
+            if x > 1000:
+                break
         sdl.SDL_RenderPresent(ren)
 
     # 主循环：轮询摇杆状态（边沿检测）+ 键盘事件（非键盘输入时迅速超时）。
@@ -522,12 +676,20 @@ def run_ui(games):
         sdl.SDL_Delay(20)
 
     # 清理纹理
-    for t in (title_tex, foot_tex):
-        if t:
-            sdl.SDL_DestroyTexture(t)
-    for tn, thi, _w, _h in item_tex:
+    for tex in (title_tex, count_tex[0] if count_tex else None,
+                marker_tex, detail_action_tex[0] if detail_action_tex else None):
+        if tex:
+            sdl.SDL_DestroyTexture(tex)
+    for tex, _w, _h in foot_chips:
+        if tex:
+            sdl.SDL_DestroyTexture(tex)
+    for tn, thi, badge_tex, _badge_w, _w, _h in item_tex:
         if tn: sdl.SDL_DestroyTexture(tn)
         if thi: sdl.SDL_DestroyTexture(thi)
+        if badge_tex[0]: sdl.SDL_DestroyTexture(badge_tex[0])
+    for d_title, d_meta, d_path in detail_tex:
+        for tex in (d_title, d_meta, d_path):
+            if tex[0]: sdl.SDL_DestroyTexture(tex[0])
     for t, _w, _h in empty_tex:
         if t: sdl.SDL_DestroyTexture(t)
     if font: ttf.TTF_CloseFont(font)
