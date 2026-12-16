@@ -5,6 +5,11 @@ set -eu
 D=/data/store/apps/easyrpg
 CORE_DST=/data/retroarch/cores/easyrpg_libretro.so
 mkdir -p /data/retroarch/cores
+# 新装系统里用户级 retroarch.cfg 可能还没有（系统模板在 /etc/banana/retroarch.cfg）。
+# launch-game.sh 直启核心需要它；缺失时幂等复制模板，不改系统只读模板本身。
+if [ ! -f /data/retroarch/retroarch.cfg ] && [ -f /etc/banana/retroarch.cfg ]; then
+    cp /etc/banana/retroarch.cfg /data/retroarch/retroarch.cfg 2>/dev/null || true
+fi
 # 游戏目录：只用小写 roms/easyrpg（两张卡都建；已有的大写 EASYRPG 是同一目录，不重复建）。
 for base in /data/roms /run/sd2/Roms; do
     [ -d "$base" ] || continue
