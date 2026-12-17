@@ -13,10 +13,10 @@
 
 <p align="center">面向 Anbernic RG DS Plus + BananaOS 的 EasyRPG Player 启动器——在掌机上运行 RPG Maker 2000/2003 游戏，中文标题识别、游戏内中文设置面板。</p>
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.2"><strong>v0.6.2 · 预发布</strong></a> · BananaOS 0.7.0</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.3"><strong>v0.6.3 · 预发布</strong></a> · BananaOS 0.7.0</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.2/EasyRPG-v0.6.2-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.3/EasyRPG-v0.6.3-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
 </p>
 
 ## 这是什么
@@ -25,10 +25,10 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 
 - **双屏游戏选择器** —— 上屏显示游戏列表，扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键选、**A 启动**，**双按 B**（或长按返回键 Home）退出；
 - **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
-- **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
+- **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/assets/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
 - **游戏内重启游戏** —— 在游戏中长按 select 键约 1 秒直接重启当前游戏（从标题画面重新开始）；1 秒内松手取消，游戏继续。
 - **核心来源** —— libretro 构建农场的 aarch64 `easyrpg_libretro.so`，由 `install.sh` 装入 `/data/retroarch/cores/`，并由 `launch-game.sh` 直接启动 RetroArch（固定 gl/alsa/udev 驱动），货架不依赖 `core.easyrpg` 设置；固定构建版本、来源与校验值记录在 `packaging/core-info.txt`。
-- **原生机种与干净卸载** —— `install.sh` 幂等注册 `[easyrpg]`，使用 `perf = powersave`（省电档）并写入 `core.easyrpg`，首次修改前备份原配置；`uninstall.sh` 还原配置/主题图标并执行**完整卸载**：删除核心、磁贴、应用本体，以及 Ports 里的中文「EasyRPG安装 / EasyRPG卸载」两个入口，**保留游戏与存档**。完整卸载后如需重装，重新解压 ZIP 即可。
+- **原生机种与干净卸载** —— `install.sh` 幂等注册 `[easyrpg]`，使用 `perf = powersave`（省电档）并写入 `core.easyrpg`，首次修改前备份原配置；`uninstall.sh` 还原配置/主题图标并执行**完整卸载**：删除核心、磁贴、应用本体，**保留游戏与存档**。安装包不含 `roms/ports`，Ports 里没有安装/卸载入口，无需在 Ports 执行任何操作。完整卸载后如需重装，重新解压 ZIP 即可。
 - **游戏封面** —— 每个游戏一张封面，随包附带在 `packaging/covers/`，安装时复制到 `roms/easyrpg/media/box/<游戏名>.png`（原生货架 banana-ui 读取封面的位置）。有官方标题图的游戏用游戏自带美术，没有的用带游戏名的文字封面。安装只在对应游戏存在时添加封面，且不覆盖你已有的封面；卸载只删除本应用添加的封面。
 
 界面全部用 Python 3 + 系统 SDL2/TTF（ctypes）实现，无需编译器。
@@ -37,9 +37,9 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 
 在 **RG DS Plus**（BananaOS 0.7.0）上：
 
-1. 下载 [v0.6.2 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.2/EasyRPG-v0.6.2-BananaOS-aarch64.zip)；
-2. 解压到**第一张卡数据分区的根目录**（`/data`），与已有 `store/` 合并；
-3. 运行 `sh /data/store/apps/easyrpg/install.sh`（或直接打开磁贴一次，`launch.sh` 会自动完成）；
+1. 下载 [v0.6.3 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.3/EasyRPG-v0.6.3-BananaOS-aarch64.zip)；
+2. 解压到第一张卡的 **`/data/store` 目录**。ZIP 顶层直接是 `apps/` 和 `tiles/`，没有 `store/` 外层、也没有 `roms/ports/`；
+3. 打开 **EasyRPG** 磁贴一次，`launch.sh` 会自动完成注册；也可手动运行 `sh /data/store/apps/easyrpg/install.sh`；
 4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `roms/easyrpg/`。ZIP 不含任何商业游戏。
 
 选择器操作：方向键选、**A 启动**、**Y 设置**、**双按 B**/长按返回退出。
@@ -49,7 +49,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 ```sh
 # 在本仓库目录执行（需要把 aarch64 核心放到 packaging/ 旁边）
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.6.2-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.6.3-BananaOS-aarch64.zip
 ```
 
 ## 说明
@@ -57,7 +57,7 @@ sh packaging/build-package.sh /path/to/easyrpg_libretro.so
 - 本机 RetroArch 编译时未包含中文语言包，内置菜单始终是英文；本应用的中文设置面板即为替代。
 - GBK 映射表在打包时由 CP936 映射生成，重新生成：`packaging/gen-gbk-table.py`。
 - 封面：`install.sh` 会把游戏封面放进 `roms/easyrpg/media/box/`（已存在的同名封面会跳过，重装不会覆盖你的封面）。想自定义，直接替换同名 `<游戏名>.png`；卸载只删除随包附带的那些文件名，你自己额外放的其它图片会保留。
-- 卸载：执行 `sh /data/store/apps/easyrpg/uninstall.sh`（或 Ports 里的「EasyRPG卸载」）。它会还原 `systems.conf`、`settings.conf` 与主题图标映射，然后删除核心、磁贴、应用本体、本应用添加的封面，以及 **「EasyRPG安装 / EasyRPG卸载」两个 Ports 入口本身**——即完整卸载。`/data/roms/easyrpg` 里的游戏与存档会保留。重装时重新解压 ZIP 并运行 `install.sh` 即可；日志写入 `/data/roms/easyrpg-install.log`。
+- 卸载：执行 `sh /data/store/apps/easyrpg/uninstall.sh`。它会还原 `systems.conf`、`settings.conf` 与主题图标映射，然后删除核心、磁贴、应用本体和本应用添加的封面——即完整卸载（也会顺带清理旧版本遗留的 Ports 入口，但本安装包本身不含任何 Ports 入口）。`/data/roms/easyrpg` 里的游戏与存档会保留。重装时把 ZIP 重新解压到 `/data/store` 并打开磁贴即可；日志写入 `/data/roms/easyrpg-install.log`。
 - CPU 档位为 `perf = powersave`（上限 1.416 GHz，GPU 按需）。实测解释器约 0.3 ms/帧，远低于 16.7 ms 帧预算，省电档足够；只有个别游戏明显卡顿时才建议改 `balanced` / `steady`。
 
 ## 来源与致谢

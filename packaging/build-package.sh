@@ -41,24 +41,26 @@ if [ -n "$EXPECTED_MD5" ] && [ "${CORE_SKIP_CHECK:-0}" != "1" ]; then
     echo "core MD5 OK ($ACTUAL_MD5)"
 fi
 
-mkdir -p "$STAGE/store/apps/easyrpg/runtime" "$STAGE/store/apps/easyrpg/bin" "$STAGE/store/apps/easyrpg/assets" "$STAGE/store/tiles/media/box" "$STAGE/store/tiles/media/label" "$STAGE/roms/ports" "$STAGE/store/apps/easyrpg/covers"
-cp "$ROOT/src/"* "$STAGE/store/apps/easyrpg/" 2>/dev/null || true
-cp "$ROOT/src/bin/"* "$STAGE/store/apps/easyrpg/bin/" 2>/dev/null || true
-cp "$ROOT/src/assets/"* "$STAGE/store/apps/easyrpg/assets/" 2>/dev/null || true
+# ZIP root is extracted into /data/store: it holds apps/ and tiles/ directly,
+# with no store/ wrapper and no roms/ports install/uninstall shortcuts.
+mkdir -p "$STAGE/apps/easyrpg/runtime" "$STAGE/apps/easyrpg/bin" "$STAGE/apps/easyrpg/assets" "$STAGE/apps/easyrpg/images" "$STAGE/tiles/media/box" "$STAGE/tiles/media/label" "$STAGE/apps/easyrpg/covers"
+cp "$ROOT/src/"* "$STAGE/apps/easyrpg/" 2>/dev/null || true
+cp "$ROOT/src/bin/"* "$STAGE/apps/easyrpg/bin/" 2>/dev/null || true
+cp "$ROOT/src/assets/"* "$STAGE/apps/easyrpg/assets/" 2>/dev/null || true
 # Game cover art (title screens + text fallbacks) shipped with the app.
-cp "$ROOT/packaging/covers/"* "$STAGE/store/apps/easyrpg/covers/" 2>/dev/null || true
-python3 -I -c "import os,shutil,sys;app=os.path.join(sys.argv[1],'store','apps','easyrpg');[shutil.rmtree(os.path.join(app,d),ignore_errors=True) for d in ('__pycache__',os.path.join('bin','__pycache__'))]" "$STAGE_WIN"
-python3 -I -c "import os,sys;p=os.path.join(sys.argv[1],'store','apps','easyrpg','README.md');os.path.exists(p) and os.remove(p)" "$STAGE_WIN"
-# Ports shelf install/uninstall entries (copy into roms/ports on extraction).
-cp "$ROOT/packaging/ports/"*.sh "$STAGE/roms/ports/"
+cp "$ROOT/packaging/covers/"* "$STAGE/apps/easyrpg/covers/" 2>/dev/null || true
+python3 -I -c "import os,shutil,sys;app=os.path.join(sys.argv[1],'apps','easyrpg');[shutil.rmtree(os.path.join(app,d),ignore_errors=True) for d in ('__pycache__',os.path.join('bin','__pycache__'))]" "$STAGE_WIN"
+python3 -I -c "import os,sys;p=os.path.join(sys.argv[1],'apps','easyrpg','README.md');os.path.exists(p) and os.remove(p)" "$STAGE_WIN"
 # Ship the license/credits with the app: the core is GPL-3.0, so its terms
 # and the pinned-build record travel with the install ZIP.
-cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$STAGE/store/apps/easyrpg/assets/"
-cp "$ROOT/packaging/core-info.txt" "$STAGE/store/apps/easyrpg/runtime/core-info.txt"
-cp "$CORE" "$STAGE/store/apps/easyrpg/runtime/easyrpg_libretro.so"
-cp "$ROOT/packaging/EasyRPG.sh" "$STAGE/store/tiles/EasyRPG.sh"
-[ -f "$ROOT/packaging/icon.png" ] && cp "$ROOT/packaging/icon.png" "$STAGE/store/tiles/media/box/EasyRPG.png" && cp "$ROOT/packaging/icon.png" "$STAGE/store/tiles/media/label/EasyRPG.png"
-printf '%s\n' "$VER" > "$STAGE/store/apps/easyrpg/VERSION"
+cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$STAGE/apps/easyrpg/assets/"
+cp "$ROOT/packaging/core-info.txt" "$STAGE/apps/easyrpg/runtime/core-info.txt"
+cp "$CORE" "$STAGE/apps/easyrpg/runtime/easyrpg_libretro.so"
+cp "$ROOT/packaging/EasyRPG.sh" "$STAGE/tiles/EasyRPG.sh"
+# The Store reads menu.media.image = images/icon.png from inside the app package.
+[ -f "$ROOT/packaging/icon.png" ] && cp "$ROOT/packaging/icon.png" "$STAGE/apps/easyrpg/images/icon.png"
+[ -f "$ROOT/packaging/icon.png" ] && cp "$ROOT/packaging/icon.png" "$STAGE/tiles/media/box/EasyRPG.png" && cp "$ROOT/packaging/icon.png" "$STAGE/tiles/media/label/EasyRPG.png"
+printf '%s\n' "$VER" > "$STAGE/apps/easyrpg/VERSION"
 cp "$ROOT/packaging/install-package.sh" "$STAGE/install.sh"
 
 mkdir -p "$(dirname "$OUT")"

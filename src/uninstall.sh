@@ -99,16 +99,19 @@ except OSError:
     pass
 PY
 
-say "5) 删除核心、磁贴、Ports 入口与应用本体（完整卸载）"
+say "5) 删除核心、磁贴与应用本体（完整卸载）"
 rm -f "$CORE_DST" "$TILE" \
     "$DATA/store/tiles/media/box/EasyRPG.png" \
-    "$DATA/store/tiles/media/label/EasyRPG.png" \
-    "$DATA/roms/ports/EasyRPG安装.sh" \
-    "$DATA/roms/ports/EasyRPG卸载.sh"
+    "$DATA/store/tiles/media/label/EasyRPG.png"
+# Also clear legacy Ports shortcuts left behind by older (<0.6.3) installs;
+# new packages no longer ship any roms/ports entries.
+rm -f "$DATA/roms/ports/EasyRPG安装.sh" \
+      "$DATA/roms/ports/EasyRPG卸载.sh" \
+      "$DATA/roms/ports/EasyRPG测试.sh"
 rm -rf "$D"
 
 if [ -f /run/banana/systems.conf ] && [ -x /usr/libexec/banana/systems-merge ]; then
     /usr/libexec/banana/systems-merge >/dev/null 2>&1 || true
 fi
 sync
-say "卸载完成，安装/卸载入口与应用文件已全部移除。重启一次菜单生效；游戏与存档保留。"
+say "卸载完成，应用文件已全部移除。重启一次菜单生效；游戏与存档保留。"

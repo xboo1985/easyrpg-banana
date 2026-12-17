@@ -1,10 +1,12 @@
 #!/bin/sh
-# EasyRPG 0.1.0 安装包安装脚本：在 /data 下解压本 zip 后到任意目录执行
-#   unzip EasyRPG-v0.1.0-BananaOS-aarch64.zip -d /data
-#   sh /data/store/apps/easyrpg/install.sh
-# 然后在货架打开「EasyRPG」磁贴即可（首次先选中文/English）。
+# Manual installer for a ZIP extracted into /data/store on BananaOS.
+#   unzip EasyRPG-vX.Y.Z-BananaOS-aarch64.zip -d /data/store
+#   sh /data/store/install.sh
+# The Store itself does not use this script: it follows catalog.json's package
+# contract. This is only a convenience for manual installs.
 set -eu
 D=/data/store/apps/easyrpg
-[ -f "$D/install.sh" ] && chmod +x "$D/"*.sh "$D/"*.py 2>/dev/null || true
+[ -f "$D/install.sh" ] || { echo "no app at $D (extract the ZIP into /data/store)" >&2; exit 1; }
+chmod +x "$D/"*.sh "$D/"*.py 2>/dev/null || true
 sh "$D/install.sh"
-echo "EasyRPG 0.1.0 installed."
+echo "EasyRPG installed; open the EasyRPG tile once to finish registration."

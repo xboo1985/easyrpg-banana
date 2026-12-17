@@ -13,10 +13,10 @@
 
 <p align="center">An EasyRPG Player launcher for the Anbernic RG DS Plus on BananaOS — play RPG Maker 2000/2003 games with a Chinese-friendly picker and in-game Chinese settings panel.</p>
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.2"><strong>v0.6.2 · Pre-release</strong></a> · BananaOS 0.7.0</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.3"><strong>v0.6.3 · Pre-release</strong></a> · BananaOS 0.7.0</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.2/EasyRPG-v0.6.2-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.3/EasyRPG-v0.6.3-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
 ## What this is
@@ -25,10 +25,10 @@ EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the 
 
 - **Dual-screen picker** — game list on the top screen, scanning both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **double-tap B** (or long-press Home) exits.
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
-- **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
+- **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/assets/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
 - **Core from the libretro buildbot** — `easyrpg_libretro.so` for aarch64, installed to `/data/retroarch/cores/` by `install.sh`; directly launched by `launch-game.sh` (RetroArch with pinned gl/alsa/udev drivers), so the shelf does not depend on a `core.easyrpg` setting. The pinned build, its source and expected hash are recorded in `packaging/core-info.txt`.
-- **Native shelf + clean uninstall** — `install.sh` idempotently registers `[easyrpg]` with `perf = powersave` (battery-first) and `core.easyrpg`, backing up the original config once. `uninstall.sh` restores the config/theme and performs a complete removal: the core, tile, app files and both Chinese **EasyRPG安装 / EasyRPG卸载** Ports entries are deleted, while your games and saves are kept. To reinstall after a full uninstall, extract the ZIP again.
+- **Native shelf + clean uninstall** — `install.sh` idempotently registers `[easyrpg]` with `perf = powersave` (battery-first) and `core.easyrpg`, backing up the original config once. `uninstall.sh` restores the config/theme and performs a complete removal of the core, tile and app files, while your games and saves are kept. The ZIP contains no `roms/ports` shortcuts — there are no Ports install/uninstall entries to run. To reinstall after a full uninstall, extract the ZIP again.
 - **Game cover art** — one cover per game is shipped in `packaging/covers/` and installed to `roms/easyrpg/media/box/<game name>.png`, which is where the native shelf (banana-ui) reads box art. Covers use each game's own title screen when it has one, otherwise a text card with the game's name. Install only adds a cover when its game is present and never overwrites one you already have; uninstall removes only the covers it added.
 
 This build has no compiler dependency: the UI is Python 3 + system SDL2/TTF via ctypes.
@@ -37,9 +37,9 @@ This build has no compiler dependency: the UI is Python 3 + system SDL2/TTF via 
 
 On **RG DS Plus** (BananaOS 0.7.0):
 
-1. Download the [v0.6.2 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.2/EasyRPG-v0.6.2-BananaOS-aarch64.zip).
-2. Extract it to the **root of the first card's data partition** (`/data`). Merge `store/` with the existing folder.
-3. Run `sh /data/store/apps/easyrpg/install.sh` (or just open the tile once — `launch.sh` installs on first start).
+1. Download the [v0.6.3 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.3/EasyRPG-v0.6.3-BananaOS-aarch64.zip).
+2. Extract it into the **`/data/store` folder** of the first card. The ZIP root holds `apps/` and `tiles/` directly — no `store/` wrapper and no `roms/ports/` entries.
+3. Open the **EasyRPG** tile once — `launch.sh` registers the app on first start. You can also run `sh /data/store/apps/easyrpg/install.sh` manually.
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
 
 Controls in the picker: D-pad select, **A** launch, **Y** settings, **double-tap B** / long-press Home to exit.
@@ -49,7 +49,7 @@ Controls in the picker: D-pad select, **A** launch, **Y** settings, **double-tap
 ```sh
 # from this repo: build the install ZIP (needs the aarch64 core next to packaging/)
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.6.2-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.6.3-BananaOS-aarch64.zip
 ```
 
 ## Notes
@@ -57,7 +57,7 @@ sh packaging/build-package.sh /path/to/easyrpg_libretro.so
 - RetroArch on this image ships without a Chinese language pack, so its built-in menu stays English. The Chinese settings panel in this app replaces it for EasyRPG.
 - The GBK table is generated from CP936 mappings at packaging time; regenerate with `packaging/gen-gbk-table.py`.
 - Covers: `install.sh` copies game covers into `roms/easyrpg/media/box/` (skipping any that already exist, so reinstall keeps yours). To use custom art, replace the `<game name>.png`; uninstall removes exactly those shipped names, leaving any other images you added alone.
-- Uninstall: run `sh /data/store/apps/easyrpg/uninstall.sh` (or the **EasyRPG卸载** Ports entry). It restores `systems.conf`, `settings.conf` and the theme icon mapping, then removes the core, tile, app files, the covers it added, and the **EasyRPG安装 / EasyRPG卸载** Ports entries themselves — a complete removal. Your games and saves in `/data/roms/easyrpg` are kept. To reinstall, extract the ZIP and run `install.sh` again. Logs go to `/data/roms/easyrpg-install.log`.
+- Uninstall: run `sh /data/store/apps/easyrpg/uninstall.sh`. It restores `systems.conf`, `settings.conf` and the theme icon mapping, then removes the core, tile, app files and the covers it added — a complete removal. (It also clears any legacy Ports shortcuts left by older installs, but this package ships none.) Your games and saves in `/data/roms/easyrpg` are kept. To reinstall, extract the ZIP into `/data/store` again and open the tile. Logs go to `/data/roms/easyrpg-install.log`.
 - CPU profile is `perf = powersave` (cap 1.416 GHz, GPU on-demand). Measured interpreter cost is ~0.3 ms/frame, far below the 16.7 ms frame budget, so the lower clock is sufficient; switch to `balanced`/`steady` only for a game that visibly stutters.
 
 ## Credits and sources

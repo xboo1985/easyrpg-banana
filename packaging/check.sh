@@ -13,7 +13,6 @@ note "== 1. Required files =="
 for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          packaging/build-package.sh packaging/core-info.txt packaging/EasyRPG.sh \
          packaging/gen-gbk-table.py packaging/install-package.sh \
-         packaging/ports/EasyRPG安装.sh packaging/ports/EasyRPG卸载.sh \
          src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py \
          src/launch.sh src/launch-game.sh \
          src/install.sh src/uninstall.sh \
@@ -71,8 +70,7 @@ note "  compiled OK"
 note "== 5. Shell scripts: dash syntax =="
 for f in packaging/build-package.sh packaging/check.sh src/launch.sh \
          src/launch-game.sh src/bin/panel-switcher.sh src/install.sh \
-         src/uninstall.sh packaging/install-package.sh packaging/EasyRPG.sh \
-         packaging/ports/EasyRPG安装.sh packaging/ports/EasyRPG卸载.sh; do
+         src/uninstall.sh packaging/install-package.sh packaging/EasyRPG.sh; do
     sh -n "$f" || bad "sh -n failed: $f"
 done
 note "  syntax OK"
@@ -90,37 +88,40 @@ import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 names = z.namelist()
 want = {
-    'store/apps/easyrpg/VERSION': sys.argv[2],
-    'store/apps/easyrpg/easyrpg-picker.py': None,
-    'store/apps/easyrpg/easyrpg-menu.py': None,
-    'store/apps/easyrpg/langpick.py': None,
-    'store/apps/easyrpg/launch.sh': None,
-    'store/apps/easyrpg/launch-game.sh': None,
-    'store/apps/easyrpg/bin/panel-switcher.sh': None,
-    'store/apps/easyrpg/install.sh': None,
-    'store/apps/easyrpg/uninstall.sh': None,
-    'store/apps/easyrpg/bin/merge-systems.py': None,
-    'store/apps/easyrpg/bin/auto-cover.py': None,
-    'store/apps/easyrpg/bin/shelf-icon.py': None,
-    'store/apps/easyrpg/covers/manifest.txt': None,
-    'store/apps/easyrpg/assets/gbk_table.bin': None,
-    'store/apps/easyrpg/assets/LICENSE': None,
-    'store/apps/easyrpg/assets/THIRD_PARTY.md': None,
-    'store/apps/easyrpg/assets/icon.png': None,
-    'store/apps/easyrpg/runtime/easyrpg_libretro.so': None,
-    'store/apps/easyrpg/runtime/core-info.txt': None,
-    'store/tiles/EasyRPG.sh': None,
-    'roms/ports/EasyRPG安装.sh': None,
-    'roms/ports/EasyRPG卸载.sh': None,
+    'apps/easyrpg/VERSION': sys.argv[2],
+    'apps/easyrpg/easyrpg-picker.py': None,
+    'apps/easyrpg/easyrpg-menu.py': None,
+    'apps/easyrpg/langpick.py': None,
+    'apps/easyrpg/launch.sh': None,
+    'apps/easyrpg/launch-game.sh': None,
+    'apps/easyrpg/bin/panel-switcher.sh': None,
+    'apps/easyrpg/install.sh': None,
+    'apps/easyrpg/uninstall.sh': None,
+    'apps/easyrpg/bin/merge-systems.py': None,
+    'apps/easyrpg/bin/auto-cover.py': None,
+    'apps/easyrpg/bin/shelf-icon.py': None,
+    'apps/easyrpg/covers/manifest.txt': None,
+    'apps/easyrpg/assets/gbk_table.bin': None,
+    'apps/easyrpg/assets/LICENSE': None,
+    'apps/easyrpg/assets/THIRD_PARTY.md': None,
+    'apps/easyrpg/assets/icon.png': None,
+    'apps/easyrpg/images/icon.png': None,
+    'apps/easyrpg/runtime/easyrpg_libretro.so': None,
+    'apps/easyrpg/runtime/core-info.txt': None,
+    'tiles/EasyRPG.sh': None,
     'install.sh': None,
 }
 ok = True
+forbidden = [n for n in names if n.startswith('roms/ports/') or n.startswith('store/')]
+if forbidden:
+    print('FAIL: ZIP still contains store/ or roms/ports/ entries: %s' % forbidden[:5], file=sys.stderr)
+    ok = False
 for name, expect in want.items():
     if name not in names:
         print('FAIL: ZIP missing %s' % name, file=sys.stderr); ok = False
     elif expect is not None and z.read(name).decode().strip() != expect:
         print('FAIL: ZIP %s content %r != %r' % (name, z.read(name), expect), file=sys.stderr); ok = False
-covers = [n for n in names if n.startswith('store/apps/easyrpg/covers/') and n.endswith('.png')]
+covers = [n for n in names if n.startswith('apps/easyrpg/covers/') and n.endswith('.png')]
 manifest = [n for n in names if n.endswith('covers/manifest.txt')]
 if len(covers) < 1 or not manifest:
     print('FAIL: covers missing from ZIP (%d png, %d manifest)' % (len(covers), len(manifest)), file=sys.stderr)
