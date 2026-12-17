@@ -81,6 +81,32 @@ unpack_squashfs() {
     return 0
 }
 
+# ---- zip → 可写缓存目录 ----
+# 0.8.0 的 RetroArch 下 core 无法可靠地从 zip 里定位嵌套目录的 RPG_RT.ldb
+# （日志：跳过游戏加载/实现将自行加载，随后停在前端菜单）。先解包、
+# 把 ldb 提升到缓存根，再把目录传给 core，加载稳定且存档落在可写区。
+unpack_zip() {
+    g="$1"
+    KEY=$(printf '%s' "$g" | md5sum | cut -c1-12)
+    CACHE=/data/roms/easyrpg/.easyrpg-zipcache/$KEY
+    STAMPF="$CACHE/.source-stamp"
+    STAMP=$(stat -c '%Y-%s' "$g" 2>/dev/null)
+
+    if [ -f "$CACHE/RPG_RT.ldb" ] && [ -f "$STAMPF" ] && [ "$(cat "$STAMPF" 2>/dev/null)" = "$STAMP" ]; then
+        GAME="$CACHE"
+        return 0
+    fi
+    mkdir -p "$CACHE" 2>/dev/null || return 1
+    printf '解包游戏，请稍候…\n' > "$D/bin/.unpack.status" 2>/dev/null
+    if ! python3 "$D/bin/unpack-zip.py" "$g" "$CACHE"; then
+        return 1
+    fi
+    printf '%s' "$STAMP" > "$STAMPF" 2>/dev/null
+    rm -f "$D/bin/.unpack.status" 2>/dev/null
+    GAME="$CACHE"
+    return 0
+}
+
 case "$GAME" in
 *.squashfs|*.sqsh|*.SQUASHFS|*.SQSH)
     if ! unpack_squashfs "$GAME"; then
@@ -88,6 +114,13 @@ case "$GAME" in
         exit 1
     fi
     ;;
+*.zip|*.ZIP)
+    if ! unpack_zip "$GAME"; then
+        echo "launch-game: zip unpack failed: $GAME" >&2
+        exit 1
+    fi
+    ;;
+# .lzh / 裸游戏文件夹由 core 自行处理，原样传入。
 esac
 
 # squashfs 已在函数内卸载，这里无挂起点需要清理（保留兼容变量）
@@ -103,21 +136,52 @@ fi
 
 export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 FIFO=/tmp/easyrpg-retroarch.cmd
-DRV=/tmp/easyrpg-picker-drivers.cfg
-# RetroArch 的 built-in 字体没有 CJK 字形，中文设置项会显示成 "?????"。
-# BananaOS 的 run-retroarch 会为其他系统注入中文字体，但本脚本直接拉起
-# RetroArch，绕开了那段逻辑，因此在这里用 appendconfig 补上（不改持久 cfg，
-# 不影响其他机种）。字体缺失时留空，保证游戏仍能启动。
+# 0.8.0 的系统主配置把 quit_on_close_content 设回 "0"，而且新增了
+# /data/retroarch/config/<core>/ 按核心配置目录；用 --appendconfig 临时覆盖
+# 键不再可靠（按核心配置/主配置的优先级会盖回来），结果游戏内容关闭后
+# RetroArch 停在 Ozone 前端菜单，看起来就是“进游戏进了模拟器”。
+# 因此这里从主配置复制出一份完整 cfg，直接改键值后用 --config 传入：
+# 优先级最高、确定生效，且不改动系统主配置本身。
+DRV=/data/roms/easyrpg/.easyrpg-ra.cfg
 FONT=/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf
-FONT_LINE=""
-if [ -f "$FONT" ]; then
-    FONT_LINE="ozone_font = \"$FONT\"\nvideo_font_path = \"$FONT\"\nvideo_font_size = \"24\"\n"
-fi
-printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\nconfig_save_on_exit = "false"\nstdin_cmd_enable = "true"\n%b' "$FONT_LINE" > "$DRV" 2>/dev/null || DRV=""
+python3 - "$CFG" "$DRV" "$FONT" <<'PYEOF' 2>/dev/null || DRV=""
+import sys, re
+src, dst, font = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    lines = open(src, encoding="utf-8", errors="replace").read().splitlines()
+except Exception:
+    lines = []
+want = {
+    "quit_on_close_content": '"true"',
+    "config_save_on_exit": '"false"',
+    "stdin_cmd_enable": '"true"',
+    "menu_show_load_content": '"false"',
+    "video_driver": '"gl"',
+    "audio_driver": '"alsa"',
+    "input_driver": '"udev"',
+}
+if font:
+    want["ozone_font"] = '"%s"' % font
+    want["video_font_path"] = '"%s"' % font
+    want["video_font_size"] = '"24"'
+seen, out = set(), []
+for ln in lines:
+    m = re.match(r"\s*([A-Za-z0-9_]+)\s*=", ln)
+    if m and m.group(1) in want:
+        out.append("%s = %s" % (m.group(1), want[m.group(1)]))
+        seen.add(m.group(1))
+    else:
+        out.append(ln)
+for k, v in want.items():
+    if k not in seen:
+        out.append("%s = %s" % (k, v))
+open(dst, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PYEOF
 
 while :; do
     rm -f "$RESTART_MARKER" 2>/dev/null
-    RA_LOG=/tmp/easyrpg-retroarch.log
+    # 日志写到 /data（SFTP 可读），便于核对加载/卸载信号；守护也从这里读。
+    RA_LOG=/data/roms/easyrpg/.easyrpg-retroarch.log
     : > "$RA_LOG" 2>/dev/null || RA_LOG=/dev/null
     rm -f "$FIFO" 2>/dev/null
     if ! mkfifo -m 600 "$FIFO" 2>/dev/null; then
@@ -125,8 +189,10 @@ while :; do
         exit 1
     fi
     exec 3<>"$FIFO"
+    # DRV 是从主配置派生出的完整 cfg（关键键已改），直接用 --config 传入。
+    # 失败才回退到主配置，保证任何情况下都能起游戏。
     if [ -n "$DRV" ]; then
-        setsid /usr/bin/retroarch --config "$CFG" --appendconfig "$DRV" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
+        setsid /usr/bin/retroarch --config "$DRV" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
     else
         setsid /usr/bin/retroarch --config "$CFG" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
     fi

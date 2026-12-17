@@ -17,7 +17,7 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          src/launch.sh src/launch-game.sh \
          src/install.sh src/uninstall.sh \
          src/bin/panel-switcher.sh src/bin/merge-systems.py \
-         src/bin/auto-cover.py src/bin/shelf-icon.py \
+         src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
          src/assets/gbk_table.bin src/assets/icon.png \
          packaging/covers/manifest.txt; do
     [ -f "$f" ] || bad "missing file: $f"
@@ -64,7 +64,7 @@ fi
 note "== 4. Python sources compile =="
 python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
     src/easyrpg-menu.py src/langpick.py src/bin/merge-systems.py \
-    src/bin/auto-cover.py src/bin/shelf-icon.py || bad "python compile failed"
+    src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py || bad "python compile failed"
 note "  compiled OK"
 
 note "== 5. Shell scripts: dash syntax =="
@@ -100,6 +100,7 @@ want = {
     'apps/easyrpg/bin/merge-systems.py': None,
     'apps/easyrpg/bin/auto-cover.py': None,
     'apps/easyrpg/bin/shelf-icon.py': None,
+    'apps/easyrpg/bin/unpack-zip.py': None,
     'apps/easyrpg/covers/manifest.txt': None,
     'apps/easyrpg/assets/gbk_table.bin': None,
     'apps/easyrpg/assets/LICENSE': None,

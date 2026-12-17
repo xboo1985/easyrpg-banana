@@ -235,17 +235,39 @@ def launch(game_path):
         env = dict(os.environ)
         env["HOME"] = "/data/retroarch"
         env["XDG_CONFIG_HOME"] = "/data/retroarch"
-        drv_cfg = "/tmp/easyrpg-picker-drivers.cfg"
+        # Fallback only (launch-game.sh normally handles launches). Build a full
+        # cfg from the system config with the quit keys overridden, then pass it
+        # with --config: on 0.8.0 --appendconfig is overridden by the main/per-core
+        # config, which leaves RetroArch sitting in the front-end menu after the
+        # game closes. See launch-game.sh for the same fix.
+        drv_cfg = "/data/roms/easyrpg/.easyrpg-ra.cfg"
         try:
-            with open(drv_cfg, "w") as fh:
-                # quit_on_close_content: closing content in game quits RetroArch
-                # straight back to the picker list (same as launch-game.sh)
-                fh.write('video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\n')
+            import re
+            want = {
+                "quit_on_close_content": '"true"',
+                "config_save_on_exit": '"false"',
+                "stdin_cmd_enable": '"true"',
+                "menu_show_load_content": '"false"',
+                "video_driver": '"gl"',
+                "audio_driver": '"alsa"',
+                "input_driver": '"udev"',
+            }
+            seen, out = set(), []
+            for ln in open(cfg, encoding="utf-8", errors="replace").read().splitlines():
+                m = re.match(r"\s*([A-Za-z0-9_]+)\s*=", ln)
+                if m and m.group(1) in want:
+                    out.append("%s = %s" % (m.group(1), want[m.group(1)]))
+                    seen.add(m.group(1))
+                else:
+                    out.append(ln)
+            for k, v in want.items():
+                if k not in seen:
+                    out.append("%s = %s" % (k, v))
+            with open(drv_cfg, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(out) + "\n")
         except OSError:
             drv_cfg = None
-        argv = ["/usr/bin/retroarch", "--config", cfg]
-        if drv_cfg:
-            argv += ["--appendconfig", drv_cfg]
+        argv = ["/usr/bin/retroarch", "--config", drv_cfg or cfg]
         argv += ["-L", core, game_path]
         subprocess.run(argv, env=env)
         return
