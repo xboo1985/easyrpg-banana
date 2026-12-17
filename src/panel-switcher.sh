@@ -43,10 +43,15 @@ def alive(pid):
     except OSError:
         return False
 
-# 退出兜底：游戏里选“退出”后核心卸载内容（日志出现 Unloading game），
-# 但 quit_on_close_content 只关内容、进程停在前端菜单不退出。守护盯日志
-# 新行，见到卸载就往 stdin FIFO 发 QUIT 让进程真退出，选择器随即重开列表。
-# FIFO 由 launch-game.sh 预先打开（fd 3），写端不会阻塞等读者。
+# 退出兜底：游戏里选“退出”后核心调用 SHUTDOWN 并卸载内容（日志出现
+# Unloading game），RetroArch 切到虚拟核心、停在 Ozone 菜单。这时它已不再
+# 处理 stdin 命令——实测往 FIFO 发 QUIT 无效，菜单会留下。因此守护检测到
+# 卸载后给 RetroArch 进程发 SIGKILL：进程在 launch-game.sh 的独立 setsid
+# 进程组里，只 kill 进程本身不会伤到会话。用 SIGKILL 而非 SIGTERM 是为了
+# 避免 RetroArch 走完整退出流程、加载虚拟核心并重设帧缓冲（那正是屏幕
+# 闪一下的来源）——日志中 Unloading game 后约 30 行才到 New FB，有一段
+# 窗口；把日志轮询压到 0.1s 并立即 SIGKILL，可抢在 modeset 之前退出。
+# 不写重启标记 → launch-game.sh 的 wait 返回后退出，选择器随即重开列表。
 log_offset = 0
 
 def check_log_unloaded():
@@ -66,13 +71,19 @@ def check_log_unloaded():
             log_offset = size
     except OSError:
         return False
-    return b"Unloading game" in chunk
+    # SHUTDOWN 是 core 请求退出的最早信号（比 Unloading game 还早两行，
+    # 远在 RetroArch 加载虚拟核心/重建帧缓冲之前）。命中它就立刻 kill，
+    # 抢在 modeset 前，彻底消除退出瞬间的屏幕闪烁；Unloading game 作兜底。
+    return b"[Environ] SHUTDOWN" in chunk or b"Unloading game" in chunk
 
-def send_quit():
+def terminate_game():
+    # SIGKILL 不可捕获：RetroArch 来不及加载虚拟核心/重建帧缓冲就被终止，
+    # 消除退出瞬间的屏幕闪烁。核心选项此前已由 RetroArch 自己保存，游戏存档
+    # 也已落盘（EasyRPG 存档写在可写缓存目录），强杀不影响存档完整性。
+    # 进程的回收由父进程 launch-game.sh 的 `wait $GPID` 负责，这里不 waitpid
+    # （守护与 RetroArch 非父子关系，waitpid 只会得到 ECHILD）。
     try:
-        fdw = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
-        os.write(fdw, b"QUIT\n")
-        os.close(fdw)
+        os.kill(game_pid, signal.SIGKILL)
     except OSError:
         pass
 
@@ -112,10 +123,13 @@ while alive(game_pid):
         except Exception:
             pass
         break
-    # 内容已卸载（游戏里选了退出）→ 发 QUIT 直退进程，回到游戏列表
+    # 内容已卸载（游戏里选了退出）→ 立即 SIGKILL 结束 RetroArch，回到游戏列表。
+    # 轮询压到 0.1s：Unloading game 出现在 RetroArch 加载虚拟核心/重建帧缓冲
+    # 之前约 30 行日志，尽快 kill 才能抢在 modeset 前，消除屏幕闪烁。
     now = time.monotonic()
-    if now - last_log_at >= 0.5:
+    if now - last_log_at >= 0.1:
         last_log_at = now
         if check_log_unloaded():
-            send_quit()
+            terminate_game()
+            break
 PYEOF

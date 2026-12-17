@@ -13,11 +13,27 @@ note "== 1. Required files =="
 for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          packaging/build-package.sh packaging/core-info.txt packaging/EasyRPG.sh \
          packaging/gen-gbk-table.py packaging/install-package.sh \
+         packaging/ports/EasyRPG安装.sh packaging/ports/EasyRPG卸载.sh \
          src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py \
-         src/launch.sh src/launch-game.sh src/panel-switcher.sh src/install.sh \
-         src/gbk_table.bin src/icon.png; do
+         src/launch.sh src/launch-game.sh src/panel-switcher.sh \
+         src/install.sh src/uninstall.sh src/merge-systems.py \
+         src/auto-cover.py src/shelf-icon.py \
+         src/gbk_table.bin src/icon.png \
+         packaging/covers/manifest.txt; do
     [ -f "$f" ] || bad "missing file: $f"
 done
+# Every cover in the manifest must exist as a PNG in packaging/covers.
+python3 -I - "$ROOT" <<'PY' || bad "cover manifest/png mismatch"
+import os, sys
+root = sys.argv[1]
+cd = os.path.join(root, "packaging", "covers")
+names = [l.strip() for l in open(os.path.join(cd, "manifest.txt"), encoding="utf-8") if l.strip()]
+missing = [n for n in names if not os.path.isfile(os.path.join(cd, n))]
+for n in missing[:5]:
+    print("FAIL: cover png missing: %s" % n, file=sys.stderr)
+print("  covers: %d images" % len(names))
+sys.exit(1 if missing else 0)
+PY
 [ "$FAIL" = 0 ] && note "  all present"
 
 note "== 2. VERSION (single source of truth) =="
@@ -47,13 +63,15 @@ fi
 
 note "== 4. Python sources compile =="
 python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
-    src/easyrpg-menu.py src/langpick.py || bad "python compile failed"
+    src/easyrpg-menu.py src/langpick.py src/merge-systems.py \
+    src/auto-cover.py src/shelf-icon.py || bad "python compile failed"
 note "  compiled OK"
 
 note "== 5. Shell scripts: dash syntax =="
 for f in packaging/build-package.sh packaging/check.sh src/launch.sh \
          src/launch-game.sh src/panel-switcher.sh src/install.sh \
-         packaging/install-package.sh packaging/EasyRPG.sh; do
+         src/uninstall.sh packaging/install-package.sh packaging/EasyRPG.sh \
+         packaging/ports/EasyRPG安装.sh packaging/ports/EasyRPG卸载.sh; do
     sh -n "$f" || bad "sh -n failed: $f"
 done
 note "  syntax OK"
@@ -79,6 +97,11 @@ want = {
     'store/apps/easyrpg/launch-game.sh': None,
     'store/apps/easyrpg/panel-switcher.sh': None,
     'store/apps/easyrpg/install.sh': None,
+    'store/apps/easyrpg/uninstall.sh': None,
+    'store/apps/easyrpg/merge-systems.py': None,
+    'store/apps/easyrpg/auto-cover.py': None,
+    'store/apps/easyrpg/shelf-icon.py': None,
+    'store/apps/easyrpg/covers/manifest.txt': None,
     'store/apps/easyrpg/gbk_table.bin': None,
     'store/apps/easyrpg/LICENSE': None,
     'store/apps/easyrpg/THIRD_PARTY.md': None,
@@ -86,6 +109,8 @@ want = {
     'store/apps/easyrpg/runtime/easyrpg_libretro.so': None,
     'store/apps/easyrpg/runtime/core-info.txt': None,
     'store/tiles/EasyRPG.sh': None,
+    'roms/ports/EasyRPG安装.sh': None,
+    'roms/ports/EasyRPG卸载.sh': None,
     'install.sh': None,
 }
 ok = True
@@ -94,6 +119,13 @@ for name, expect in want.items():
         print('FAIL: ZIP missing %s' % name, file=sys.stderr); ok = False
     elif expect is not None and z.read(name).decode().strip() != expect:
         print('FAIL: ZIP %s content %r != %r' % (name, z.read(name), expect), file=sys.stderr); ok = False
+covers = [n for n in names if n.startswith('store/apps/easyrpg/covers/') and n.endswith('.png')]
+manifest = [n for n in names if n.endswith('covers/manifest.txt')]
+if len(covers) < 1 or not manifest:
+    print('FAIL: covers missing from ZIP (%d png, %d manifest)' % (len(covers), len(manifest)), file=sys.stderr)
+    ok = False
+else:
+    print('  ZIP covers: %d images + manifest' % len(covers))
 if ok:
     print('  ZIP contents OK (%d entries)' % len(names))
 sys.exit(0 if ok else 1)

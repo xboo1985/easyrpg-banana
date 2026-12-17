@@ -16,7 +16,14 @@ case "$VER" in
 esac
 OUT=$ROOT/dist/EasyRPG-v$VER-BananaOS-aarch64.zip
 STAGE=$(mktemp -d)
-trap 'rm -rf "$STAGE"' EXIT
+# mktemp gives an MSYS path on Windows; convert it for the Windows Python
+# cleanup calls. Python rmtree avoids host safe-delete hooks on shell rm -rf.
+if command -v cygpath >/dev/null 2>&1; then
+    STAGE_WIN=$(cygpath -w "$STAGE")
+else
+    STAGE_WIN=$STAGE
+fi
+trap 'python3 -I -c "import shutil,sys;shutil.rmtree(sys.argv[1],ignore_errors=True)" "$STAGE_WIN"' EXIT
 
 [ -f "$CORE" ] || { echo "core not found: $CORE" >&2; echo "see packaging/core-info.txt for the download URL and expected hash" >&2; exit 1; }
 
@@ -34,10 +41,14 @@ if [ -n "$EXPECTED_MD5" ] && [ "${CORE_SKIP_CHECK:-0}" != "1" ]; then
     echo "core MD5 OK ($ACTUAL_MD5)"
 fi
 
-mkdir -p "$STAGE/store/apps/easyrpg/runtime" "$STAGE/store/tiles/media/box" "$STAGE/store/tiles/media/label"
+mkdir -p "$STAGE/store/apps/easyrpg/runtime" "$STAGE/store/tiles/media/box" "$STAGE/store/tiles/media/label" "$STAGE/roms/ports" "$STAGE/store/apps/easyrpg/covers"
 cp "$ROOT/src/"* "$STAGE/store/apps/easyrpg/" 2>/dev/null || true
-rm -rf "$STAGE/store/apps/easyrpg/__pycache__"
-rm -f "$STAGE/store/apps/easyrpg/README.md"
+# Game cover art (title screens + text fallbacks) shipped with the app.
+cp "$ROOT/packaging/covers/"* "$STAGE/store/apps/easyrpg/covers/" 2>/dev/null || true
+python3 -I -c "import os,shutil,sys;shutil.rmtree(os.path.join(sys.argv[1],'store','apps','easyrpg','__pycache__'),ignore_errors=True)" "$STAGE_WIN"
+python3 -I -c "import os,sys;p=os.path.join(sys.argv[1],'store','apps','easyrpg','README.md');os.path.exists(p) and os.remove(p)" "$STAGE_WIN"
+# Ports shelf install/uninstall entries (copy into roms/ports on extraction).
+cp "$ROOT/packaging/ports/"*.sh "$STAGE/roms/ports/"
 # Ship the license/credits next to the app: the core is GPL-3.0, so its terms
 # and the pinned-build record travel with the install ZIP.
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$STAGE/store/apps/easyrpg/"

@@ -18,6 +18,14 @@ GAME=$1
 SQMNT=""
 RESTART_MARKER=/tmp/easyrpg-restart.request
 
+# 自动封面：系统货架入口（run = launch-game.sh %ROM%）不经过 launch.sh，
+# 所以在这里也后台补一次——为缺封面的新游戏生成系统货架图标（幂等，已有秒过）。
+# setsid 完全脱离本脚本会话，避免被后面的 setsid retroarch / trap / wait 影响；
+# 锁目录防并发、timeout 防卡死、输出丢弃，不阻塞游戏启动。
+if [ -f "$D/auto-cover.py" ] && mkdir /tmp/easyrpg-autocover.lock 2>/dev/null; then
+    setsid sh -c 'timeout 90 python3 /data/store/apps/easyrpg/auto-cover.py >/dev/null 2>&1; rmdir /tmp/easyrpg-autocover.lock 2>/dev/null' >/dev/null 2>&1 &
+fi
+
 # ---- squashfs → 可写缓存目录 ----
 unpack_squashfs() {
     g="$1"
@@ -60,11 +68,13 @@ unpack_squashfs() {
         rm -rf "$TMP" 2>/dev/null
         return 1
     fi
-    mkdir -p "$CACHE" 2>/dev/null || { rm -rf "$TMP"; return 1; }
-    # 注意：不能用 `mv "$TMP" "$CACHE"`——CACHE 已存在时 mv 会把 TMP 塞进 CACHE
-    # 里面变成 CACHE/<tmp名>，ldb 深埋一层导致核心找不到游戏。用 cp -a 展开内容。
-    cp -a "$TMP"/. "$CACHE"/ 2>/dev/null
-    rm -rf "$TMP" 2>/dev/null
+    # 前面已 rm -rf "$CACHE"，此处 CACHE 必然不存在，直接 mv 原子改名即可：
+    # 既避免二次 cp -a 把整个游戏再复制一遍（大游戏可省数百 MB 的重复写入），
+    # 也不会出现"CACHE 已存在时 mv 套一层目录"的问题。
+    if ! mv "$TMP" "$CACHE" 2>/dev/null; then
+        rm -rf "$TMP" 2>/dev/null
+        return 1
+    fi
     [ -f "$CACHE/RPG_RT.ldb" ] || { rm -rf "$CACHE"; return 1; }
     printf '%s' "$STAMP" > "$STAMPF" 2>/dev/null
     GAME="$CACHE"
@@ -94,7 +104,16 @@ fi
 export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 FIFO=/tmp/easyrpg-retroarch.cmd
 DRV=/tmp/easyrpg-picker-drivers.cfg
-printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\nconfig_save_on_exit = "false"\nstdin_cmd_enable = "true"\n' > "$DRV" 2>/dev/null || DRV=""
+# RetroArch 的 built-in 字体没有 CJK 字形，中文设置项会显示成 "?????"。
+# BananaOS 的 run-retroarch 会为其他系统注入中文字体，但本脚本直接拉起
+# RetroArch，绕开了那段逻辑，因此在这里用 appendconfig 补上（不改持久 cfg，
+# 不影响其他机种）。字体缺失时留空，保证游戏仍能启动。
+FONT=/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf
+FONT_LINE=""
+if [ -f "$FONT" ]; then
+    FONT_LINE="ozone_font = \"$FONT\"\nvideo_font_path = \"$FONT\"\nvideo_font_size = \"24\"\n"
+fi
+printf 'video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\nconfig_save_on_exit = "false"\nstdin_cmd_enable = "true"\n%b' "$FONT_LINE" > "$DRV" 2>/dev/null || DRV=""
 
 while :; do
     rm -f "$RESTART_MARKER" 2>/dev/null
