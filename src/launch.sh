@@ -8,9 +8,9 @@ D=/data/store/apps/easyrpg
 # 自动封面：后台为缺封面的新游戏生成系统货架图标（幂等，已有封面秒过）。
 # 用户往 roms/easyrpg 放进新游戏后，下次打开本应用即自动生成封面。
 # 用锁目录防并发、timeout 防卡死、输出丢弃，不阻塞选择器启动。
-if [ -f "$D/auto-cover.py" ] && mkdir /tmp/easyrpg-autocover.lock 2>/dev/null; then
+if [ -f "$D/bin/auto-cover.py" ] && mkdir /tmp/easyrpg-autocover.lock 2>/dev/null; then
     (
-        timeout 90 python3 "$D/auto-cover.py" >/dev/null 2>&1
+        timeout 90 python3 "$D/bin/auto-cover.py" >/dev/null 2>&1
         rmdir /tmp/easyrpg-autocover.lock 2>/dev/null
     ) &
 fi

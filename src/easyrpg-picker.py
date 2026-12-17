@@ -21,6 +21,7 @@ import sys
 import time
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
+ASSETS_DIR = os.path.join(APP_DIR, "assets")
 CORE_DIR = "/data/retroarch/cores"
 CORE_NAME = "easyrpg_libretro.so"
 FONT_PATH = "/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
@@ -96,7 +97,7 @@ def _gbk_table():
     try:
         import struct
         import zlib
-        blob = zlib.decompress(open(os.path.join(APP_DIR, "gbk_table.bin"), "rb").read())
+        blob = zlib.decompress(open(os.path.join(ASSETS_DIR, "gbk_table.bin"), "rb").read())
         for off in range(0, len(blob), 6):
             k, v = struct.unpack_from("<IH", blob, off)
             _GBK_TABLE[k] = v

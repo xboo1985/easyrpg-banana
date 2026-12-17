@@ -22,8 +22,8 @@ RESTART_MARKER=/tmp/easyrpg-restart.request
 # 所以在这里也后台补一次——为缺封面的新游戏生成系统货架图标（幂等，已有秒过）。
 # setsid 完全脱离本脚本会话，避免被后面的 setsid retroarch / trap / wait 影响；
 # 锁目录防并发、timeout 防卡死、输出丢弃，不阻塞游戏启动。
-if [ -f "$D/auto-cover.py" ] && mkdir /tmp/easyrpg-autocover.lock 2>/dev/null; then
-    setsid sh -c 'timeout 90 python3 /data/store/apps/easyrpg/auto-cover.py >/dev/null 2>&1; rmdir /tmp/easyrpg-autocover.lock 2>/dev/null' >/dev/null 2>&1 &
+if [ -f "$D/bin/auto-cover.py" ] && mkdir /tmp/easyrpg-autocover.lock 2>/dev/null; then
+    setsid sh -c 'timeout 90 python3 /data/store/apps/easyrpg/bin/auto-cover.py >/dev/null 2>&1; rmdir /tmp/easyrpg-autocover.lock 2>/dev/null' >/dev/null 2>&1 &
 fi
 
 # ---- squashfs → 可写缓存目录 ----
@@ -131,7 +131,7 @@ while :; do
         setsid /usr/bin/retroarch --config "$CFG" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
     fi
     GPID=$!
-    sh "$D/panel-switcher.sh" "$GPID" "$RESTART_MARKER" "$FIFO" "$RA_LOG" >/dev/null 2>&1 &
+    sh "$D/bin/panel-switcher.sh" "$GPID" "$RESTART_MARKER" "$FIFO" "$RA_LOG" >/dev/null 2>&1 &
     SPID=$!
     trap 'kill -TERM $SPID $GPID 2>/dev/null; wait $GPID 2>/dev/null; exit 0' TERM INT HUP
     wait $GPID

@@ -16,8 +16,8 @@ command -v "$PY" >/dev/null 2>&1 || {
     echo "缺少 python3，无法安全合并 systems.conf" >&2
     exit 1
 }
-[ -f "$D/merge-systems.py" ] || {
-    echo "缺少 $D/merge-systems.py（请用完整安装包）" >&2
+[ -f "$D/bin/merge-systems.py" ] || {
+    echo "缺少 $D/bin/merge-systems.py（请用完整安装包）" >&2
     exit 1
 }
 
@@ -54,7 +54,7 @@ if [ ! -f "$SYS.before-easyrpg" ]; then
 fi
 
 # Replace the whole [easyrpg] block; older stale keys cannot linger.
-"$PY" "$D/merge-systems.py" "$SYS" --install
+"$PY" "$D/bin/merge-systems.py" "$SYS" --install
 
 # The native shelf fallback uses run-retroarch <short core name>.
 grep -v '^[[:space:]]*core\.easyrpg[[:space:]]*=' "$SETCONF" > "$SETCONF.easyrpgtmp" 2>/dev/null || true
@@ -112,8 +112,8 @@ PY
 # dark/light have no json, so shelf-icon.py creates a minimal user theme that
 # keeps the same look and adds our icon, remembering the previous theme so the
 # uninstaller can restore it. Custom themes just get the icon mapping added.
-if [ -f "$D/shelf-icon.py" ]; then
-    "$PY" "$D/shelf-icon.py" install "$SETCONF" || true
+if [ -f "$D/bin/shelf-icon.py" ]; then
+    "$PY" "$D/bin/shelf-icon.py" install "$SETCONF" || true
 fi
 
 # Ask the running frontend to rebuild its merged system list.

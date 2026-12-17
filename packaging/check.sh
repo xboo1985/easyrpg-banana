@@ -15,10 +15,11 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          packaging/gen-gbk-table.py packaging/install-package.sh \
          packaging/ports/EasyRPG安装.sh packaging/ports/EasyRPG卸载.sh \
          src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py \
-         src/launch.sh src/launch-game.sh src/panel-switcher.sh \
-         src/install.sh src/uninstall.sh src/merge-systems.py \
-         src/auto-cover.py src/shelf-icon.py \
-         src/gbk_table.bin src/icon.png \
+         src/launch.sh src/launch-game.sh \
+         src/install.sh src/uninstall.sh \
+         src/bin/panel-switcher.sh src/bin/merge-systems.py \
+         src/bin/auto-cover.py src/bin/shelf-icon.py \
+         src/assets/gbk_table.bin src/assets/icon.png \
          packaging/covers/manifest.txt; do
     [ -f "$f" ] || bad "missing file: $f"
 done
@@ -63,13 +64,13 @@ fi
 
 note "== 4. Python sources compile =="
 python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
-    src/easyrpg-menu.py src/langpick.py src/merge-systems.py \
-    src/auto-cover.py src/shelf-icon.py || bad "python compile failed"
+    src/easyrpg-menu.py src/langpick.py src/bin/merge-systems.py \
+    src/bin/auto-cover.py src/bin/shelf-icon.py || bad "python compile failed"
 note "  compiled OK"
 
 note "== 5. Shell scripts: dash syntax =="
 for f in packaging/build-package.sh packaging/check.sh src/launch.sh \
-         src/launch-game.sh src/panel-switcher.sh src/install.sh \
+         src/launch-game.sh src/bin/panel-switcher.sh src/install.sh \
          src/uninstall.sh packaging/install-package.sh packaging/EasyRPG.sh \
          packaging/ports/EasyRPG安装.sh packaging/ports/EasyRPG卸载.sh; do
     sh -n "$f" || bad "sh -n failed: $f"
@@ -95,17 +96,17 @@ want = {
     'store/apps/easyrpg/langpick.py': None,
     'store/apps/easyrpg/launch.sh': None,
     'store/apps/easyrpg/launch-game.sh': None,
-    'store/apps/easyrpg/panel-switcher.sh': None,
+    'store/apps/easyrpg/bin/panel-switcher.sh': None,
     'store/apps/easyrpg/install.sh': None,
     'store/apps/easyrpg/uninstall.sh': None,
-    'store/apps/easyrpg/merge-systems.py': None,
-    'store/apps/easyrpg/auto-cover.py': None,
-    'store/apps/easyrpg/shelf-icon.py': None,
+    'store/apps/easyrpg/bin/merge-systems.py': None,
+    'store/apps/easyrpg/bin/auto-cover.py': None,
+    'store/apps/easyrpg/bin/shelf-icon.py': None,
     'store/apps/easyrpg/covers/manifest.txt': None,
-    'store/apps/easyrpg/gbk_table.bin': None,
-    'store/apps/easyrpg/LICENSE': None,
-    'store/apps/easyrpg/THIRD_PARTY.md': None,
-    'store/apps/easyrpg/icon.png': None,
+    'store/apps/easyrpg/assets/gbk_table.bin': None,
+    'store/apps/easyrpg/assets/LICENSE': None,
+    'store/apps/easyrpg/assets/THIRD_PARTY.md': None,
+    'store/apps/easyrpg/assets/icon.png': None,
     'store/apps/easyrpg/runtime/easyrpg_libretro.so': None,
     'store/apps/easyrpg/runtime/core-info.txt': None,
     'store/tiles/EasyRPG.sh': None,

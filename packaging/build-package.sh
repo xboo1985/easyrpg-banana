@@ -41,17 +41,19 @@ if [ -n "$EXPECTED_MD5" ] && [ "${CORE_SKIP_CHECK:-0}" != "1" ]; then
     echo "core MD5 OK ($ACTUAL_MD5)"
 fi
 
-mkdir -p "$STAGE/store/apps/easyrpg/runtime" "$STAGE/store/tiles/media/box" "$STAGE/store/tiles/media/label" "$STAGE/roms/ports" "$STAGE/store/apps/easyrpg/covers"
+mkdir -p "$STAGE/store/apps/easyrpg/runtime" "$STAGE/store/apps/easyrpg/bin" "$STAGE/store/apps/easyrpg/assets" "$STAGE/store/tiles/media/box" "$STAGE/store/tiles/media/label" "$STAGE/roms/ports" "$STAGE/store/apps/easyrpg/covers"
 cp "$ROOT/src/"* "$STAGE/store/apps/easyrpg/" 2>/dev/null || true
+cp "$ROOT/src/bin/"* "$STAGE/store/apps/easyrpg/bin/" 2>/dev/null || true
+cp "$ROOT/src/assets/"* "$STAGE/store/apps/easyrpg/assets/" 2>/dev/null || true
 # Game cover art (title screens + text fallbacks) shipped with the app.
 cp "$ROOT/packaging/covers/"* "$STAGE/store/apps/easyrpg/covers/" 2>/dev/null || true
-python3 -I -c "import os,shutil,sys;shutil.rmtree(os.path.join(sys.argv[1],'store','apps','easyrpg','__pycache__'),ignore_errors=True)" "$STAGE_WIN"
+python3 -I -c "import os,shutil,sys;app=os.path.join(sys.argv[1],'store','apps','easyrpg');[shutil.rmtree(os.path.join(app,d),ignore_errors=True) for d in ('__pycache__',os.path.join('bin','__pycache__'))]" "$STAGE_WIN"
 python3 -I -c "import os,sys;p=os.path.join(sys.argv[1],'store','apps','easyrpg','README.md');os.path.exists(p) and os.remove(p)" "$STAGE_WIN"
 # Ports shelf install/uninstall entries (copy into roms/ports on extraction).
 cp "$ROOT/packaging/ports/"*.sh "$STAGE/roms/ports/"
-# Ship the license/credits next to the app: the core is GPL-3.0, so its terms
+# Ship the license/credits with the app: the core is GPL-3.0, so its terms
 # and the pinned-build record travel with the install ZIP.
-cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$STAGE/store/apps/easyrpg/"
+cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$STAGE/store/apps/easyrpg/assets/"
 cp "$ROOT/packaging/core-info.txt" "$STAGE/store/apps/easyrpg/runtime/core-info.txt"
 cp "$CORE" "$STAGE/store/apps/easyrpg/runtime/easyrpg_libretro.so"
 cp "$ROOT/packaging/EasyRPG.sh" "$STAGE/store/tiles/EasyRPG.sh"

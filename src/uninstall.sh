@@ -23,8 +23,8 @@ say "卸载 EasyRPG for BananaOS（保留 /roms/easyrpg 下的游戏与存档）
 
 say "1) 移除 $SYS 中的 [easyrpg] 段"
 if [ -f "$SYS" ]; then
-    if [ -f "$D/merge-systems.py" ] && command -v "$PY" >/dev/null 2>&1; then
-        res=$("$PY" "$D/merge-systems.py" "$SYS" --remove 2>/dev/null || echo failed)
+    if [ -f "$D/bin/merge-systems.py" ] && command -v "$PY" >/dev/null 2>&1; then
+        res=$("$PY" "$D/bin/merge-systems.py" "$SYS" --remove 2>/dev/null || echo failed)
         say "   [easyrpg] → $res"
     else
         # Fallback when merge-systems.py is missing: write a small remover
@@ -70,8 +70,8 @@ if [ -f "$SETCONF" ]; then
 fi
 
 say "3) 还原系统货架图标（主题映射/主题设置）"
-if command -v "$PY" >/dev/null 2>&1 && [ -f "$D/shelf-icon.py" ] && [ -f "$SETCONF" ]; then
-    "$PY" "$D/shelf-icon.py" uninstall "$SETCONF" || true
+if command -v "$PY" >/dev/null 2>&1 && [ -f "$D/bin/shelf-icon.py" ] && [ -f "$SETCONF" ]; then
+    "$PY" "$D/bin/shelf-icon.py" uninstall "$SETCONF" || true
 fi
 
 say "4) 移除本应用生成的游戏封面（用户自己的封面保留）"

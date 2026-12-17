@@ -27,7 +27,7 @@ SYSTEM = "easyrpg"
 THEME_STEM = "easyrpg-shelf"
 SETTINGS = "/data/banana/settings.conf"
 THEMEDIR = "/data/banana/themes"
-ICON = "/data/store/apps/easyrpg/icon.png"
+ICON = "/data/store/apps/easyrpg/assets/icon.png"
 
 
 def read_theme(path):
