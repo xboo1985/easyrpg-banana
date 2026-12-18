@@ -235,6 +235,14 @@ def launch(game_path):
         env = dict(os.environ)
         env["HOME"] = "/data/retroarch"
         env["XDG_CONFIG_HOME"] = "/data/retroarch"
+        # EasyRPG core locates the game via RPG_GAME_PATH on 0.8.0+ RetroArch
+        # (it skips content loading and loads the game itself). Point it at the
+        # directory containing RPG_RT.ldb, including when given a bare .ldb path.
+        game_dir = game_path
+        if os.path.isfile(game_dir) or game_dir.lower().endswith(".ldb"):
+            game_dir = os.path.dirname(game_dir)
+        if os.path.isfile(os.path.join(game_dir, "RPG_RT.ldb")):
+            env["RPG_GAME_PATH"] = game_dir
         # Fallback only (launch-game.sh normally handles launches). Build a full
         # cfg from the system config with the quit keys overridden, then pass it
         # with --config: on 0.8.0 --appendconfig is overridden by the main/per-core

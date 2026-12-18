@@ -123,6 +123,21 @@ case "$GAME" in
 # .lzh / 裸游戏文件夹由 core 自行处理，原样传入。
 esac
 
+# ---- 告诉 core 游戏目录在哪（0.8.0+ 的关键修复）----
+# 新版 RetroArch 对 EasyRPG core 走「跳过游戏加载，实现将自行加载」
+# （日志：SET_SUPPORT_NO_GAME: no / 跳过游戏加载）。core 不从命令行参数拿
+# 游戏路径，而是读环境变量 RPG_GAME_PATH 定位含 RPG_RT.ldb 的目录；缺失时
+# core 报「没有游戏，启动虚拟核心」并 SHUTDOWN 退回前端菜单——看起来就是
+# 「进游戏进了模拟器」。这里显式导出，覆盖裸 ldb 路径与解包后的缓存目录。
+case "$GAME" in
+*.ldb|*.LDB) GAME_DIR=$(dirname "$GAME") ;;
+*)           GAME_DIR="$GAME" ;;
+esac
+[ -d "$GAME_DIR" ] || GAME_DIR=$(dirname "$GAME")
+if [ -f "$GAME_DIR/RPG_RT.ldb" ]; then
+    export RPG_GAME_PATH="$GAME_DIR"
+fi
+
 # squashfs 已在函数内卸载，这里无挂起点需要清理（保留兼容变量）
 trap ':' EXIT
 
