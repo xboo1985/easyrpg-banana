@@ -52,6 +52,8 @@ sh packaging/build-package.sh /path/to/easyrpg_libretro.so
 # -> dist/EasyRPG-v0.6.5-BananaOS-aarch64.zip
 ```
 
+No handheld? See [Testing without a device](docs/NO-HARDWARE-TESTING.md) for the static checks, QEMU boot test and what genuinely needs real hardware.
+
 ## Notes
 
 - RetroArch on this image ships without a Chinese language pack, so its built-in menu stays English. The Chinese settings panel in this app replaces it for EasyRPG.

@@ -52,6 +52,8 @@ sh packaging/build-package.sh /path/to/easyrpg_libretro.so
 # -> dist/EasyRPG-v0.6.5-BananaOS-aarch64.zip
 ```
 
+没有掌机？见[无设备验证指南](docs/NO-HARDWARE-TESTING.md)：静态校验、QEMU 整机启动，以及哪些项目确实需要真机。
+
 ## 说明
 
 - 本机 RetroArch 编译时未包含中文语言包，内置菜单始终是英文；本应用的中文设置面板即为替代。
