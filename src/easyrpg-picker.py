@@ -93,6 +93,9 @@ def scan_games():
         if not os.path.isdir(base):
             continue
         for root, dirs, files in os.walk(base):
+            # 跳过隐藏目录：解包缓存 .easyrpg-sqcache/.easyrpg-zipcache 里
+            # 含 RPG_RT.ldb，若不排除会被误当成游戏显示在选择器里。
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
             dirs.sort()
             for f in sorted(files):
                 low = f.lower()

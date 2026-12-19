@@ -236,9 +236,12 @@ while :; do
         rm -f "$RESTART_MARKER" 2>/dev/null
         continue
     fi
-    # 非重启退出：RC 非 0 视为游戏意外退出（崩溃/加载失败），写提示供选择器显示。
-    # RC=0 是玩家正常退出（完成游戏/按退出键），不打扰。
-    if [ "$RC" -ne 0 ]; then
+    # 非重启退出：只有「意外退出」才写提示。
+    # 正常退出路径：panel-switcher 检测到 SHUTDOWN 后对 RetroArch 发 SIGKILL，
+    #   wait 返回 137（128+9）——这是设计内的正常退出，不能误报为崩溃。
+    # 重启路径已在上面按 marker continue，不会走到这里。
+    # 真正的崩溃/加载失败：RetroArch 自行退出且 RC 为其它非零值（如 139/1）。
+    if [ "$RC" -ne 0 ] && [ "$RC" -ne 137 ]; then
         printf 'game_crash\nrc=%s\n' "$RC" > "$STATUS_FILE" 2>/dev/null
     fi
     exit $RC

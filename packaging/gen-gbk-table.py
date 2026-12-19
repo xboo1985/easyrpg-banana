@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Generate src/gbk_table.bin (zlib-compressed <IH pairs GBK code -> Unicode).
+"""Generate src/assets/gbk_table.bin (zlib-compressed <IH pairs GBK code -> Unicode).
 
 Run on a host whose Python has the gbk codec (any normal desktop Python):
     python3 packaging/gen-gbk-table.py
+
+The picker reads this table from src/assets/gbk_table.bin, which is also what
+build-package.sh bundles and check.sh verifies — keep this path in sync.
 """
 import os
 import struct
 import zlib
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "gbk_table.bin")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "assets", "gbk_table.bin")
 
 pairs = {}
 for lead in range(0x81, 0xFF):

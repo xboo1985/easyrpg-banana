@@ -56,7 +56,6 @@ def tr(zh, en):
 ITEMS = [
     ("uilang", "界面语言", "UI language", ["zh", "en"], "zh"),
     ("scale", "画面比例", "Screen scale", ["fit", "integer", "full"], "fit"),
-    ("shader", "着色器", "Shader", ["off", "subpixels-light", "grid"], "off"),
     ("volume", "音量", "Volume", ["30", "50", "70", "90", "100"], "70"),
     ("debug", "调试模式", "Debug mode", ["Disabled", "Enabled"], "Disabled"),
 ]
@@ -100,10 +99,23 @@ def set_cfg_line(path, key, value):
             out.append(ln)
     if not found:
         out.append('%s = "%s"' % (key, value))
+    # 全新系统上核心选项的父目录（config/EasyRPG Player/）可能不存在，
+    # 先建目录再写；写失败也不能让整个设置面板崩溃（值已存到 MENU_CFG）。
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(out) + "\n")
-    os.replace(tmp, path)
+    try:
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(out) + "\n")
+        os.replace(tmp, path)
+    except OSError as e:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        print("set_cfg_line: cannot write %s: %s" % (path, e), file=sys.stderr)
 
 
 def apply_settings(vals):
@@ -125,8 +137,8 @@ def apply_settings(vals):
     # 音量（-30..0 dB 近似映射成百分比写 audio_volume）
     vol = int(vals.get("volume", "70"))
     set_cfg_line(RA_CFG, "audio_volume", str(round((vol - 100) / 3)))
-    # 着色器走系统 shader-look 的键（shader.<system>），未设则用核心无关项：写 ra_shader 段
-    # 这里用 banana 系统习惯的 ra_shader.<easyrpg>；无值时写 off 由模板决定。
+    # 着色器不在此处设置：EasyRPG 用独立 cfg 直接启动 RetroArch，绕过系统的
+    # shader-look 机制；画面观感请用 BananaOS 系统设置里的 Shader（对 RetroArch 生效）。
     # 核心调试模式
     set_cfg_line(CORE_OPT, "easyrpg_debug_mode", vals.get("debug", "Disabled"))
     # 菜单语言保持中文（包本身缺中文语言包时回退英文，此处仅确保值正确）
