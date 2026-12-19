@@ -19,6 +19,16 @@
   <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.7/EasyRPG-v0.6.7-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
 </p>
 
+## 实机截图
+
+商店磁贴与双屏选择器，RG DS / BananaOS 0.8.0 实拍：
+
+| 商店磁贴与启动 | 选择器 · 7DAY | 选择器 · 埋葬者巴瑞 |
+|:---:|:---:|:---:|
+| ![商店入口](assets/screenshots/01-launcher.png) | ![选择器 7DAY](assets/screenshots/02-picker-7day.png) | ![选择器 埋葬者巴瑞](assets/screenshots/03-picker-buried.png) |
+
+上屏显示封面、游玩次数 / 上次游玩 / 时长，下屏是游戏列表与启动按钮；封面自动从游戏标题画面生成。
+
 ## 这是什么
 
 EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.1.1）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：

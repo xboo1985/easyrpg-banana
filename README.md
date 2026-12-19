@@ -19,6 +19,16 @@
   <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.7/EasyRPG-v0.6.7-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
+## Screenshots
+
+Store tile and dual-screen picker, captured on a real RG DS running BananaOS 0.8.0:
+
+| Store tile & launch | Picker · 7DAY | Picker · Buried Barbara |
+|:---:|:---:|:---:|
+| ![Store tile](assets/screenshots/01-launcher.png) | ![Picker 7DAY](assets/screenshots/02-picker-7day.png) | ![Picker Buried Barbara](assets/screenshots/03-picker-buried.png) |
+
+The top screen shows cover art, play count / last played / time; the bottom screen is the game list with the launch button. Covers are generated automatically from each game's title screen.
+
 ## What this is
 
 EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.1.1). This repository is a BananaOS store app built around it for the RG DS / RG DS Plus:
