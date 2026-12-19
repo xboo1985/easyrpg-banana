@@ -11,7 +11,7 @@
   <a href="https://github.com/xboo1985/easyrpg-banana/releases"><img src="assets/github-downloads.svg" alt="Total GitHub release asset downloads"></a>
 </p>
 
-<p align="center">An EasyRPG Player launcher for the Anbernic RG DS Plus on BananaOS — play RPG Maker 2000/2003 games with a Chinese-friendly picker and in-game Chinese settings panel.</p>
+<p align="center">An EasyRPG Player launcher for the Anbernic RG DS / RG DS Plus on BananaOS — play RPG Maker 2000/2003 games with a Chinese-friendly picker and in-game Chinese settings panel.</p>
 
 <p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.5"><strong>v0.6.5 · Pre-release</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
 
@@ -21,7 +21,7 @@
 
 ## What this is
 
-EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.1.1). This repository is a BananaOS store app built around it for the RG DS Plus:
+EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.1.1). This repository is a BananaOS store app built around it for the RG DS / RG DS Plus:
 
 - **Dual-screen picker** — game list on the top screen, scanning both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **double-tap B** (or long-press Home) exits.
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
@@ -33,9 +33,16 @@ EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the 
 
 This build has no compiler dependency: the UI is Python 3 + system SDL2/TTF via ctypes.
 
+### Supported devices
+
+- **Anbernic RG DS Plus** — verified on real hardware with BananaOS 0.8.0 / 0.8.1 (including the 0.8.1 `RPG_GAME_PATH` fix).
+- **Anbernic RG DS** — the same aarch64 store package, with the identical `apps/` + `tiles/` layout and install flow; BananaOS's QEMU boot test runs for both board variants. The RG DS has not been individually verified on real hardware — reports from owners are welcome.
+
+Both devices use the same ZIP, with identical install and uninstall steps.
+
 ## Install on BananaOS 0.7.0
 
-On **RG DS Plus** (BananaOS 0.7.0 or 0.8.x):
+On **RG DS / RG DS Plus** (BananaOS 0.7.0 or 0.8.x):
 
 1. Download the [v0.6.5 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.5/EasyRPG-v0.6.5-BananaOS-aarch64.zip).
 2. Extract it into the **`/data/store` folder** of the first card. The ZIP root holds `apps/` and `tiles/` directly — no `store/` wrapper and no `roms/ports/` entries.

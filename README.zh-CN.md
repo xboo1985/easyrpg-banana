@@ -11,7 +11,7 @@
   <a href="assets/github-downloads.svg"><img src="assets/github-downloads.svg" alt="GitHub 发布包下载总量"></a>
 </p>
 
-<p align="center">面向 Anbernic RG DS Plus + BananaOS 的 EasyRPG Player 启动器——在掌机上运行 RPG Maker 2000/2003 游戏，中文标题识别、游戏内中文设置面板。</p>
+<p align="center">面向 Anbernic RG DS / RG DS Plus + BananaOS 的 EasyRPG Player 启动器——在掌机上运行 RPG Maker 2000/2003 游戏，中文标题识别、游戏内中文设置面板。</p>
 
 <p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.5"><strong>v0.6.5 · 预发布</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
 
@@ -21,7 +21,7 @@
 
 ## 这是什么
 
-EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.1.1）。本仓库是为 RG DS Plus + BananaOS 做的一个商店应用：
+EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.1.1）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：
 
 - **双屏游戏选择器** —— 上屏显示游戏列表，扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键选、**A 启动**，**双按 B**（或长按返回键 Home）退出；
 - **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
@@ -33,9 +33,16 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 
 界面全部用 Python 3 + 系统 SDL2/TTF（ctypes）实现，无需编译器。
 
+### 设备支持
+
+- **Anbernic RG DS Plus** —— 在 BananaOS 0.8.0 / 0.8.1 上完成真机验证（含 0.8.1 的 `RPG_GAME_PATH` 修复）。
+- **Anbernic RG DS** —— 同一份 aarch64 商店包，共用相同的 `apps/` + `tiles/` 布局与安装流程；BananaOS 的 QEMU 启动测试对两块板型都运行。RG DS 未在真机逐一验证，欢迎在有设备的用户反馈结果。
+
+两块机型共用同一个 ZIP，安装与卸载步骤完全相同。
+
 ## 在 BananaOS 0.7.0 上安装
 
-在 **RG DS Plus**（BananaOS 0.7.0 或 0.8.x）上：
+在 **RG DS / RG DS Plus**（BananaOS 0.7.0 或 0.8.x）上：
 
 1. 下载 [v0.6.5 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.5/EasyRPG-v0.6.5-BananaOS-aarch64.zip)；
 2. 解压到第一张卡的 **`/data/store` 目录**。ZIP 顶层直接是 `apps/` 和 `tiles/`，没有 `store/` 外层、也没有 `roms/ports/`；
