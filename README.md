@@ -23,7 +23,7 @@
 
 EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.1.1). This repository is a BananaOS store app built around it for the RG DS / RG DS Plus:
 
-- **Dual-screen picker** — game list on the top screen, scanning both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **double-tap B** (or long-press Home) exits.
+- **Game picker** — a single 1024×768 window (shown on the top screen) with the game list on the left and a details pane on the right. KMSDRM fullscreen windows go black on real hardware, so a normal (non-fullscreen) window is used. Scans both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **double-tap B** (or long-press Home) exits.
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/assets/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
