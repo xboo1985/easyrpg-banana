@@ -14,6 +14,9 @@ VER=$(tr -d ' \r\n' < "$ROOT/VERSION")
 case "$VER" in
   *[!0-9.]*) echo "suspicious VERSION content: '$VER'" >&2; exit 1 ;;
 esac
+# Keep the README release badge in lockstep with VERSION (single source of
+# truth). This makes it impossible to bump the version and forget the SVG.
+sh "$ROOT/packaging/update-badge.sh"
 OUT=$ROOT/dist/EasyRPG-v$VER-BananaOS-aarch64.zip
 STAGE=$(mktemp -d)
 # mktemp gives an MSYS path on Windows; convert it for the Windows Python

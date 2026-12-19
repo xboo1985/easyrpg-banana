@@ -11,8 +11,9 @@ bad() { printf 'FAIL: %s\n' "$*" >&2; FAIL=1; }
 
 note "== 1. Required files =="
 for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
+         assets/current-release.svg \
          packaging/build-package.sh packaging/core-info.txt packaging/EasyRPG.sh \
-         packaging/gen-gbk-table.py packaging/install-package.sh \
+         packaging/gen-gbk-table.py packaging/install-package.sh packaging/update-badge.sh \
          src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py \
          src/launch.sh src/launch-game.sh \
          src/install.sh src/uninstall.sh \
@@ -68,7 +69,7 @@ python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
 note "  compiled OK"
 
 note "== 5. Shell scripts: dash syntax =="
-for f in packaging/build-package.sh packaging/check.sh src/launch.sh \
+for f in packaging/build-package.sh packaging/check.sh packaging/update-badge.sh src/launch.sh \
          src/launch-game.sh src/bin/panel-switcher.sh src/install.sh \
          src/uninstall.sh packaging/install-package.sh packaging/EasyRPG.sh; do
     sh -n "$f" || bad "sh -n failed: $f"
@@ -134,10 +135,19 @@ if ok:
 sys.exit(0 if ok else 1)
 PY
 [ $? -eq 0 ] || bad "ZIP content check failed"
-note "== 8. README version badges in sync =="
+note "== 8. README + SVG version badges in sync =="
 grep -q "tag/v$VER" README.md || bad "README.md does not reference v$VER"
 grep -q "tag/v$VER" README.zh-CN.md || bad "README.zh-CN.md does not reference v$VER"
-note "  badges reference v$VER"
+python3 -I - "$VER" <<'PY' || bad "assets/current-release.svg version out of sync (run sh packaging/update-badge.sh)"
+import sys, re
+want = "v" + sys.argv[1]
+svg = open("assets/current-release.svg", encoding="utf-8").read()
+found = re.findall(r"v\d+\.\d+\.\d+", svg)
+if found != [want]:
+    print("FAIL: badge shows %s, expected %s" % (found, want), file=sys.stderr)
+    sys.exit(1)
+print("  badges reference v%s (README x2 + SVG)" % sys.argv[1])
+PY
 
 if [ "$FAIL" != 0 ]; then
     note "check: FAILED"
