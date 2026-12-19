@@ -52,6 +52,35 @@ def tr(zh, en):
     return zh if (saved_lang() or "zh") == "zh" else en
 
 
+EXIT_STATUS_FILE = "/data/roms/easyrpg/.easyrpg-exit.status"
+
+
+def take_exit_notice():
+    """读取并清除 launch-game.sh 写下的退出提示。
+
+    返回供底栏显示的一行提示文字（中英按界面语言），无提示时返回 ""。
+    读后即删，保证只提示一次；文件缺失/损坏都静默忽略。
+    """
+    try:
+        with open(EXIT_STATUS_FILE, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return ""
+    try:
+        os.remove(EXIT_STATUS_FILE)
+    except OSError:
+        pass
+    if not lines:
+        return ""
+    kind = lines[0].strip()
+    if kind == "core_unavailable":
+        return tr("核心不可用，已回退系统启动（请检查 core 文件）",
+                  "Core unavailable, fell back to system launcher (check the core file)")
+    if kind == "game_crash":
+        return tr("游戏意外退出，请重新选择", "Game exited unexpectedly, please select again")
+    return ""
+
+
 def scan_games():
     """扫描两个卡的 EASYRPG 目录：文件夹型以 RPG_RT.ldb 为条目，压缩包型直接以文件为条目。
 
@@ -497,6 +526,12 @@ def run_ui(games):
                   tr("游戏中长按 Select 重启（松手取消）",
                      "in game hold Select to restart (release cancels)")):
         foot_chips.append(make_texture(sdl, ttf, ren, font_small, label, INK))
+    # 上次游戏的退出提示（崩溃/core 不可用）：预渲染成醒目纹理，
+    # 底栏显示一次后随时间自动消失，不影响正常按键说明。
+    notice_text = take_exit_notice()
+    notice_tex = make_texture(sdl, ttf, ren, font_small, notice_text, (255, 196, 120)) if notice_text else None
+    notice_deadline = time.monotonic() + 6.0 if notice_text else 0.0
+    notice_was_visible = bool(notice_text)
     item_tex = []  # (tex_norm, tex_hi, badge_tex, badge_w, w, h)
     detail_tex = []  # (title, meta, path) textures for the selected game
     for name, path in games:
@@ -610,18 +645,26 @@ def run_ui(games):
                          LIST_TOP + 492, detail_action_w, detail_action_h)
 
         # One-line controls footer: chip backgrounds under cached text.
+        # 有退出提示且在展示窗口内时，底栏改显示醒目提示（替换按键说明），
+        # 到期后自动恢复按键说明——提示是上一次游戏异常退出的诊断信息。
         fill_rect(sdl, 0, FOOT_Y - 12, 1024, 64, PANEL)
         fill_rect(sdl, 0, FOOT_Y - 12, 1024, 2, EDGE)
-        x = LIST_X
-        for tex, w, h in foot_chips:
-            chip_w = w + 28
-            fill_rect(sdl, x, FOOT_Y + 4, chip_w, 38, CARD)
-            draw_border(sdl, x, FOOT_Y + 4, chip_w, 38, EDGE, 1)
-            if tex:
-                draw_tex(sdl, tex, x + 14, FOOT_Y + 13, w, h)
-            x += chip_w + 10
-            if x > 1000:
-                break
+        if notice_tex and time.monotonic() < notice_deadline:
+            fill_rect(sdl, LIST_X, FOOT_Y + 4, 968, 38, CARD_SEL)
+            draw_border(sdl, LIST_X, FOOT_Y + 4, 968, 38, (255, 196, 120), 2)
+            draw_tex(sdl, notice_tex[0], LIST_X + 14, FOOT_Y + 13,
+                     notice_tex[1], notice_tex[2])
+        else:
+            x = LIST_X
+            for tex, w, h in foot_chips:
+                chip_w = w + 28
+                fill_rect(sdl, x, FOOT_Y + 4, chip_w, 38, CARD)
+                draw_border(sdl, x, FOOT_Y + 4, chip_w, 38, EDGE, 1)
+                if tex:
+                    draw_tex(sdl, tex, x + 14, FOOT_Y + 13, w, h)
+                x += chip_w + 10
+                if x > 1000:
+                    break
         sdl.SDL_RenderPresent(ren)
 
     # 主循环：轮询摇杆状态（边沿检测）+ 键盘事件（非键盘输入时迅速超时）。
@@ -703,7 +746,12 @@ def run_ui(games):
                     axis_latched = 0
             if not running:
                 break
-        # 3) 变化才重绘；无变化时短睡避免空转
+        # 3) 变化才重绘；无变化时短睡避免空转。
+        # 退出提示靠超时自动消失：可见状态翻转时补一次重绘恢复按键说明。
+        notice_visible = bool(notice_tex) and time.monotonic() < notice_deadline
+        if notice_visible != notice_was_visible:
+            dirty = True
+            notice_was_visible = notice_visible
         if dirty:
             draw_frame()
             dirty = False
@@ -711,7 +759,7 @@ def run_ui(games):
 
     # 清理纹理
     for tex in (title_tex, count_tex,
-                marker_tex, detail_action_tex):
+                marker_tex, detail_action_tex, notice_tex):
         if tex:
             sdl.SDL_DestroyTexture(tex)
     for tex, _w, _h in foot_chips:

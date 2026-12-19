@@ -17,6 +17,12 @@ CFG=/data/retroarch/retroarch.cfg
 GAME=$1
 SQMNT=""
 RESTART_MARKER=/tmp/easyrpg-restart.request
+# 退出状态提示：写这个文件，选择器下次打开时在底栏显示一次并清除。
+# 仅用于「非正常退出」的可诊断提示，不影响正常启动/重启流程。
+STATUS_FILE=/data/roms/easyrpg/.easyrpg-exit.status
+
+# 清掉上次残留的提示（每次启动都是从干净状态开始）
+rm -f "$STATUS_FILE" 2>/dev/null
 
 # 自动封面：系统货架入口（run = launch-game.sh %ROM%）不经过 launch.sh，
 # 所以在这里也后台补一次——为缺封面的新游戏生成系统货架图标（幂等，已有秒过）。
@@ -147,7 +153,12 @@ if [ ! -f "$CFG" ] && [ -f /etc/banana/retroarch.cfg ]; then
     cp /etc/banana/retroarch.cfg "$CFG" 2>/dev/null
 fi
 
-[ -f "$CORE" ] && [ -f "$CFG" ] || exec /usr/libexec/banana/run-retroarch easyrpg "$GAME"
+# core 必须「存在 + 非空 + 可读」才直接用；否则给出明确提示再走系统回退，
+# 避免 core 被系统更新覆盖成空文件/损坏时 RetroArch 静默失败、玩家摸不着头脑。
+if [ ! -s "$CORE" ] || [ ! -r "$CORE" ] || [ ! -f "$CFG" ]; then
+    printf 'core_unavailable\n%s\n' "$CORE" > "$STATUS_FILE" 2>/dev/null
+    exec /usr/libexec/banana/run-retroarch easyrpg "$GAME"
+fi
 
 export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
 FIFO=/tmp/easyrpg-retroarch.cmd
@@ -224,6 +235,11 @@ while :; do
     if [ -f "$RESTART_MARKER" ]; then
         rm -f "$RESTART_MARKER" 2>/dev/null
         continue
+    fi
+    # 非重启退出：RC 非 0 视为游戏意外退出（崩溃/加载失败），写提示供选择器显示。
+    # RC=0 是玩家正常退出（完成游戏/按退出键），不打扰。
+    if [ "$RC" -ne 0 ]; then
+        printf 'game_crash\nrc=%s\n' "$RC" > "$STATUS_FILE" 2>/dev/null
     fi
     exit $RC
 done
