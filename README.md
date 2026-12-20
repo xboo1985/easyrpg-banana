@@ -13,6 +13,8 @@
 
 <p align="center">An EasyRPG Player launcher for the Anbernic RG DS / RG DS Plus on BananaOS — play RPG Maker 2000/2003 games with a Chinese-friendly picker and in-game Chinese settings panel.</p>
 
+> **Unofficial.** EasyRPG for BananaOS is an unofficial app for BananaOS. It is not made, endorsed or supported by the BananaOS developers, and is not affiliated with them. Support and bug reports go to this project's own [issue tracker](https://github.com/xboo1985/easyrpg-banana/issues), not to the BananaOS project.
+
 <p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.7"><strong>v0.6.7 · Pre-release</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
 
 <p align="center">
@@ -28,6 +30,12 @@ Store tile and dual-screen picker, captured on a real RG DS running BananaOS 0.8
 | ![Store tile](assets/screenshots/01-launcher.png) | ![Picker 7DAY](assets/screenshots/02-picker-7day.png) | ![Picker Buried Barbara](assets/screenshots/03-picker-buried.png) |
 
 The top screen shows cover art, play count / last played / time; the bottom screen is the game list with the launch button. Covers are generated automatically from each game's title screen.
+
+Store listing captures — one per screen, 320×240, from a real device:
+
+| Top screen · details | Bottom screen · list / launch |
+|:---:|:---:|
+| ![Top screen](assets/screenshots/04-screen-top.png) | ![Bottom screen](assets/screenshots/05-screen-bottom.png) |
 
 ## What this is
 

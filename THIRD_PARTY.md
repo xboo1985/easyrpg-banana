@@ -4,6 +4,11 @@ This project is a BananaOS store app (a launcher/picker plus installer scripts)
 built around the EasyRPG Player engine. The app's own code is released under
 GPL-3.0 (see [LICENSE](LICENSE)).
 
+**Unofficial.** This is an unofficial app for BananaOS. It is not made, endorsed
+or supported by the BananaOS developers, and is not affiliated with them. For
+support and bug reports use this project's own
+[issue tracker](https://github.com/xboo1985/easyrpg-banana/issues).
+
 ## Bundled / shipped components
 
 - **[EasyRPG Player](https://github.com/EasyRPG/Player)** — RPG Maker

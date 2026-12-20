@@ -13,6 +13,8 @@
 
 <p align="center">面向 Anbernic RG DS / RG DS Plus + BananaOS 的 EasyRPG Player 启动器——在掌机上运行 RPG Maker 2000/2003 游戏，中文标题识别、游戏内中文设置面板。</p>
 
+> **非官方声明。** EasyRPG for BananaOS 是一款面向 BananaOS 的非官方应用，并非由 BananaOS 开发者制作、认可或支持，也不与其存在任何关联。支持与问题反馈请提交到本项目自己的 [issue 追踪器](https://github.com/xboo1985/easyrpg-banana/issues)，而非 BananaOS 项目。
+
 <p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.7"><strong>v0.6.7 · 预发布</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
 
 <p align="center">
@@ -28,6 +30,12 @@
 | ![商店入口](assets/screenshots/01-launcher.png) | ![选择器 7DAY](assets/screenshots/02-picker-7day.png) | ![选择器 埋葬者巴瑞](assets/screenshots/03-picker-buried.png) |
 
 上屏显示封面、游玩次数 / 上次游玩 / 时长，下屏是游戏列表与启动按钮；封面自动从游戏标题画面生成。
+
+商店用双屏抓图（每屏一张，320×240，真机实拍）：
+
+| 上屏 · 详情 | 下屏 · 列表 / 启动 |
+|:---:|:---:|
+| ![上屏](assets/screenshots/04-screen-top.png) | ![下屏](assets/screenshots/05-screen-bottom.png) |
 
 ## 这是什么
 
