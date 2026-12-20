@@ -56,6 +56,7 @@ def tr(zh, en):
 ITEMS = [
     ("uilang", "界面语言", "UI language", ["zh", "en"], "zh"),
     ("scale", "画面比例", "Screen scale", ["fit", "integer", "full"], "fit"),
+    ("shader", "着色器", "Shader", ["off", "subpixels-light", "grid"], "off"),
     ("volume", "音量", "Volume", ["30", "50", "70", "90", "100"], "70"),
     ("debug", "调试模式", "Debug mode", ["Disabled", "Enabled"], "Disabled"),
 ]
@@ -99,23 +100,10 @@ def set_cfg_line(path, key, value):
             out.append(ln)
     if not found:
         out.append('%s = "%s"' % (key, value))
-    # 全新系统上核心选项的父目录（config/EasyRPG Player/）可能不存在，
-    # 先建目录再写；写失败也不能让整个设置面板崩溃（值已存到 MENU_CFG）。
     tmp = path + ".tmp"
-    try:
-        parent = os.path.dirname(path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(tmp, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(out) + "\n")
-        os.replace(tmp, path)
-    except OSError as e:
-        try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except OSError:
-            pass
-        print("set_cfg_line: cannot write %s: %s" % (path, e), file=sys.stderr)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out) + "\n")
+    os.replace(tmp, path)
 
 
 def apply_settings(vals):
@@ -137,8 +125,8 @@ def apply_settings(vals):
     # 音量（-30..0 dB 近似映射成百分比写 audio_volume）
     vol = int(vals.get("volume", "70"))
     set_cfg_line(RA_CFG, "audio_volume", str(round((vol - 100) / 3)))
-    # 着色器不在此处设置：EasyRPG 用独立 cfg 直接启动 RetroArch，绕过系统的
-    # shader-look 机制；画面观感请用 BananaOS 系统设置里的 Shader（对 RetroArch 生效）。
+    # 着色器走系统 shader-look 的键（shader.<system>），未设则用核心无关项：写 ra_shader 段
+    # 这里用 banana 系统习惯的 ra_shader.<easyrpg>；无值时写 off 由模板决定。
     # 核心调试模式
     set_cfg_line(CORE_OPT, "easyrpg_debug_mode", vals.get("debug", "Disabled"))
     # 菜单语言保持中文（包本身缺中文语言包时回退英文，此处仅确保值正确）
@@ -196,6 +184,9 @@ def _load_sdl():
     sdl.SDL_JoystickGetAxis.restype = ctypes.c_int16
     sdl.SDL_JoystickGetAxis.argtypes = [VP, ctypes.c_int]
     ttf.TTF_CloseFont.argtypes = [VP]
+    if hasattr(ttf, "TTF_AddFallbackFont"):
+        ttf.TTF_AddFallbackFont.argtypes = [VP, VP]
+        ttf.TTF_AddFallbackFont.restype = None
     sdl.SDL_Init(0x00000020 | 0x00002000 | 0x00000200)
     ttf.TTF_Init()
     return sdl, ttf
@@ -228,19 +219,33 @@ def run_menu():
         print("create window failed", file=sys.stderr)
         return 1
     ren = sdl.SDL_CreateRenderer(win, -1, 0x02 | 0x04) or sdl.SDL_CreateRenderer(win, -1, 0x01)  # ACCEL|VSYNC
-    font = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
-    font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
+    # Fonts + colours from the graphical profile (graceful fallback on old images).
+    try:
+        import banana_ui
+        fb = banana_ui.FontBook(ttf)
+        font = fb.open(28, medium=True) or ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
+        font_small = fb.open(20) or ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
+        pal = banana_ui.Palette()
+    except Exception:
+        fb = None
+        font = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
+        font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
+        pal = None
+    ACCENT = pal.accent_light if pal else (255, 220, 100)
+    BG = pal.bg if pal else (18, 18, 26)
+    MUTED = pal.muted if pal else (180, 180, 180)
+    SEL_BG = pal.card_sel if pal else (55, 48, 28)
     joy = sdl.SDL_JoystickOpen(0)
 
     # 预渲染：标题、说明、每项的正常/当前值两种纹理
     title_tex, tw, th = _tex(sdl, ttf, ren, font, tr("EasyRPG 设置", "EasyRPG Settings"))
-    hint_tex, hw, hh = _tex(sdl, ttf, ren, font_small, tr("方向键选择 · A 修改 · B 返回", "D-pad select · A change · B back"), (180, 180, 180))
+    hint_tex, hw, hh = _tex(sdl, ttf, ren, font_small, tr("方向键选择 · A 修改 · B 返回", "D-pad select · A change · B back"), MUTED)
     row_tex = []  # (label_tex, w, h, value_texs, vw, vh)
     for key, zn, en, opts, _d in ITEMS:
         lt, lw, lh = _tex(sdl, ttf, ren, font, "　" + tr(zn, en))
         vts = []
         for o in opts:
-            vt, vw, vh = _tex(sdl, ttf, ren, font, o, (255, 220, 100))
+            vt, vw, vh = _tex(sdl, ttf, ren, font, o, ACCENT)
             vts.append((vt, vw, vh))
         row_tex.append((lt, lw, lh, vts))
 
@@ -251,7 +256,7 @@ def run_menu():
     ev = ctypes.create_string_buffer(128)
 
     def draw():
-        sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
+        sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
         sdl.SDL_RenderClear(ren)
         y = 30
         if title_tex:
@@ -264,9 +269,9 @@ def run_menu():
             vt, vw, vh = vts[vi]
             hh = max(lh, vh)
             if i == sel:
-                sdl.SDL_SetRenderDrawColor(ren, 55, 48, 28, 255)
+                sdl.SDL_SetRenderDrawColor(ren, SEL_BG[0], SEL_BG[1], SEL_BG[2], 255)
                 sdl.SDL_RenderFillRect(ren, ctypes.byref(Rect(24, y - 4, 976, hh + 8)))
-                sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
+                sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
                 _draw(sdl, ren, lt, 40, y, lw, lh)
             else:
                 _draw(sdl, ren, lt, 40, y, lw, lh)
@@ -324,8 +329,11 @@ def run_menu():
         if lt: sdl.SDL_DestroyTexture(lt)
         for vt, _vw, _vh in vts:
             if vt: sdl.SDL_DestroyTexture(vt)
-    if font: ttf.TTF_CloseFont(font)
-    if font_small: ttf.TTF_CloseFont(font_small)
+    if fb is not None:
+        fb.close()
+    else:
+        if font: ttf.TTF_CloseFont(font)
+        if font_small: ttf.TTF_CloseFont(font_small)
     if ren: sdl.SDL_DestroyRenderer(ren)
     if win: sdl.SDL_DestroyWindow(win)
     sdl.SDL_Quit()

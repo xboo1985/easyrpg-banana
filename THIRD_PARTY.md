@@ -33,6 +33,14 @@ support and bug reports use this project's own
   shipped with BananaOS, SIL Open Font License (OFL); used for Chinese UI
   text.
 
+## Bundled fonts (in the install ZIP)
+
+- **Pixelify Sans** (`PixelifySans-Regular.ttf`, `PixelifySans-Medium.ttf`) —
+  SIL Open Font License 1.1 (see `assets/fonts/OFL.txt` in the installed app).
+  Bundled so the Latin/digits UI face follows the BananaOS graphical profile
+  regardless of what the device image provides. Used for Latin text and
+  digits; Chinese keeps Fusion Pixel from the system.
+
 ## Generated data
 
 - **GBK mapping table** (`src/gbk_table.bin`) — generated from CP936 mappings

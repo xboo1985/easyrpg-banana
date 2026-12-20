@@ -131,13 +131,26 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
         font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
         joy = sdl.SDL_JoystickOpen(0)
         own = True
+    # Graphical-profile colours (selection follows the system accent, never
+    # a hard-coded yellow). Falls back to the original look on old images.
+    try:
+        import banana_ui
+        _pal = banana_ui.Palette()
+        ACCENT = _pal.accent_light
+        BG = _pal.bg
+        MUTED = _pal.muted
+        INK = _pal.ink
+        SEL_BG = _pal.card_sel
+    except Exception:
+        ACCENT, BG, MUTED, INK, SEL_BG = (255, 220, 100), (18, 18, 26), (180, 180, 180), (235, 235, 235), (55, 48, 28)
+
     # 两选项纹理（始终中英并排，方便识别）
-    t_zh, zw, zh_h = _tex(sdl, ttf, ren, font, "中文", (235, 235, 235))
-    t_zh_hi, _, _ = _tex(sdl, ttf, ren, font, "▶ 中文", (255, 220, 100))
-    t_en, ew, eh = _tex(sdl, ttf, ren, font, "English", (235, 235, 235))
-    t_en_hi, _, _ = _tex(sdl, ttf, ren, font, "▶ English", (255, 220, 100))
+    t_zh, zw, zh_h = _tex(sdl, ttf, ren, font, "中文", INK)
+    t_zh_hi, _, _ = _tex(sdl, ttf, ren, font, "▶ 中文", ACCENT)
+    t_en, ew, eh = _tex(sdl, ttf, ren, font, "English", INK)
+    t_en_hi, _, _ = _tex(sdl, ttf, ren, font, "▶ English", ACCENT)
     t_q, qw, qh = _tex(sdl, ttf, ren, font, "选择语言 / Select language")
-    t_hint, hw, hh = _tex(sdl, ttf, ren, font_small, "方向键选择 · A 确认 · B 退出", (180, 180, 180))
+    t_hint, hw, hh = _tex(sdl, ttf, ren, font_small, "方向键选择 · A 确认 · B 退出", MUTED)
 
     sel = 0  # 0=中文 1=English
     prev = [0] * 18
@@ -146,7 +159,7 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
     ev = ctypes.create_string_buffer(128)
 
     def draw():
-        sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
+        sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
         sdl.SDL_RenderClear(ren)
         y = 120
         if t_q:
@@ -156,9 +169,9 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
         for i, (tn, thi, w) in enumerate(items):
             h = max(zh_h, eh)
             if i == sel:
-                sdl.SDL_SetRenderDrawColor(ren, 55, 48, 28, 255)
+                sdl.SDL_SetRenderDrawColor(ren, SEL_BG[0], SEL_BG[1], SEL_BG[2], 255)
                 sdl.SDL_RenderFillRect(ren, ctypes.byref(Rect(24, y - 4, 976, h + 8)))
-                sdl.SDL_SetRenderDrawColor(ren, 18, 18, 26, 255)
+                sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
                 sdl.SDL_RenderCopy(ren, thi, None, ctypes.byref(Rect(40, y, w, h)))
             else:
                 sdl.SDL_RenderCopy(ren, tn, None, ctypes.byref(Rect(40, y, w, h)))

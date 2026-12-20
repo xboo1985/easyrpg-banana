@@ -21,7 +21,6 @@ import sys
 import time
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-ASSETS_DIR = os.path.join(APP_DIR, "assets")
 CORE_DIR = "/data/retroarch/cores"
 CORE_NAME = "easyrpg_libretro.so"
 FONT_PATH = "/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
@@ -52,35 +51,6 @@ def tr(zh, en):
     return zh if (saved_lang() or "zh") == "zh" else en
 
 
-EXIT_STATUS_FILE = "/data/roms/easyrpg/.easyrpg-exit.status"
-
-
-def take_exit_notice():
-    """读取并清除 launch-game.sh 写下的退出提示。
-
-    返回供底栏显示的一行提示文字（中英按界面语言），无提示时返回 ""。
-    读后即删，保证只提示一次；文件缺失/损坏都静默忽略。
-    """
-    try:
-        with open(EXIT_STATUS_FILE, encoding="utf-8", errors="replace") as fh:
-            lines = fh.read().splitlines()
-    except OSError:
-        return ""
-    try:
-        os.remove(EXIT_STATUS_FILE)
-    except OSError:
-        pass
-    if not lines:
-        return ""
-    kind = lines[0].strip()
-    if kind == "core_unavailable":
-        return tr("核心不可用，已回退系统启动（请检查 core 文件）",
-                  "Core unavailable, fell back to system launcher (check the core file)")
-    if kind == "game_crash":
-        return tr("游戏意外退出，请重新选择", "Game exited unexpectedly, please select again")
-    return ""
-
-
 def scan_games():
     """扫描两个卡的 EASYRPG 目录：文件夹型以 RPG_RT.ldb 为条目，压缩包型直接以文件为条目。
 
@@ -93,9 +63,6 @@ def scan_games():
         if not os.path.isdir(base):
             continue
         for root, dirs, files in os.walk(base):
-            # 跳过隐藏目录：解包缓存 .easyrpg-sqcache/.easyrpg-zipcache 里
-            # 含 RPG_RT.ldb，若不排除会被误当成游戏显示在选择器里。
-            dirs[:] = [d for d in dirs if not d.startswith(".")]
             dirs.sort()
             for f in sorted(files):
                 low = f.lower()
@@ -129,7 +96,7 @@ def _gbk_table():
     try:
         import struct
         import zlib
-        blob = zlib.decompress(open(os.path.join(ASSETS_DIR, "gbk_table.bin"), "rb").read())
+        blob = zlib.decompress(open(os.path.join(APP_DIR, "gbk_table.bin"), "rb").read())
         for off in range(0, len(blob), 6):
             k, v = struct.unpack_from("<IH", blob, off)
             _GBK_TABLE[k] = v
@@ -267,47 +234,17 @@ def launch(game_path):
         env = dict(os.environ)
         env["HOME"] = "/data/retroarch"
         env["XDG_CONFIG_HOME"] = "/data/retroarch"
-        # EasyRPG core locates the game via RPG_GAME_PATH on 0.8.0+ RetroArch
-        # (it skips content loading and loads the game itself). Point it at the
-        # directory containing RPG_RT.ldb, including when given a bare .ldb path.
-        game_dir = game_path
-        if os.path.isfile(game_dir) or game_dir.lower().endswith(".ldb"):
-            game_dir = os.path.dirname(game_dir)
-        if os.path.isfile(os.path.join(game_dir, "RPG_RT.ldb")):
-            env["RPG_GAME_PATH"] = game_dir
-        # Fallback only (launch-game.sh normally handles launches). Build a full
-        # cfg from the system config with the quit keys overridden, then pass it
-        # with --config: on 0.8.0 --appendconfig is overridden by the main/per-core
-        # config, which leaves RetroArch sitting in the front-end menu after the
-        # game closes. See launch-game.sh for the same fix.
-        drv_cfg = "/data/roms/easyrpg/.easyrpg-ra.cfg"
+        drv_cfg = "/tmp/easyrpg-picker-drivers.cfg"
         try:
-            import re
-            want = {
-                "quit_on_close_content": '"true"',
-                "config_save_on_exit": '"false"',
-                "stdin_cmd_enable": '"true"',
-                "menu_show_load_content": '"false"',
-                "video_driver": '"gl"',
-                "audio_driver": '"alsa"',
-                "input_driver": '"udev"',
-            }
-            seen, out = set(), []
-            for ln in open(cfg, encoding="utf-8", errors="replace").read().splitlines():
-                m = re.match(r"\s*([A-Za-z0-9_]+)\s*=", ln)
-                if m and m.group(1) in want:
-                    out.append("%s = %s" % (m.group(1), want[m.group(1)]))
-                    seen.add(m.group(1))
-                else:
-                    out.append(ln)
-            for k, v in want.items():
-                if k not in seen:
-                    out.append("%s = %s" % (k, v))
-            with open(drv_cfg, "w", encoding="utf-8") as fh:
-                fh.write("\n".join(out) + "\n")
+            with open(drv_cfg, "w") as fh:
+                # quit_on_close_content: closing content in game quits RetroArch
+                # straight back to the picker list (same as launch-game.sh)
+                fh.write('video_driver = "gl"\naudio_driver = "alsa"\ninput_driver = "udev"\nquit_on_close_content = "true"\n')
         except OSError:
             drv_cfg = None
-        argv = ["/usr/bin/retroarch", "--config", drv_cfg or cfg]
+        argv = ["/usr/bin/retroarch", "--config", cfg]
+        if drv_cfg:
+            argv += ["--appendconfig", drv_cfg]
         argv += ["-L", core, game_path]
         subprocess.run(argv, env=env)
         return
@@ -364,6 +301,12 @@ def load_sdl():
     sdl.SDL_Delay.argtypes = [ctypes.c_uint32]
     sdl.SDL_JoystickClose.argtypes = [VP]
     ttf.TTF_CloseFont.argtypes = [VP]
+    # SDL_ttf >= 2.0.18: composite font fallback (Latin = Pixelify, CJK =
+    # Fusion).  Older builds simply won't expose this symbol; banana_ui handles
+    # that case, so this is safe on every image.
+    if hasattr(ttf, "TTF_AddFallbackFont"):
+        ttf.TTF_AddFallbackFont.argtypes = [VP, VP]
+        ttf.TTF_AddFallbackFont.restype = None
     ttf.TTF_Quit.argtypes = []
     sdl.SDL_Quit.argtypes = []
     sdl.SDL_Init(0x00000020 | 0x00002000 | 0x00000200)  # VIDEO | JOYSTICK | GAMECONTROLLER
@@ -469,8 +412,29 @@ def run_ui(games):
     if not ren:
         ren = sdl.SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE)
     sdl._ren = ren
-    font = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
-    font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
+    # Fonts: Pixelify Sans for Latin/digits, Fusion Pixel for CJK (profile U3).
+    # FontBook degrades to the old single-face behaviour on older SDL_ttf or
+    # images without Pixelify, so this cannot regress the shipped look.
+    try:
+        import banana_ui
+        fb = banana_ui.FontBook(ttf)
+        font = fb.open(28, medium=True) or ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
+        font_small = fb.open(20) or ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
+    except Exception as e:
+        print("banana_ui fonts unavailable, using Fusion:", e, file=sys.stderr)
+        fb = None
+        font = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
+        font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
+    # Colours from the graphical profile (theme + accent from settings.conf).
+    try:
+        pal = banana_ui.Palette()
+        C = pal.as_legacy()
+    except Exception as e:
+        print("banana_ui palette unavailable, using legacy colors:", e, file=sys.stderr)
+        pal = None
+        C = {"BG": (35, 39, 45), "PANEL": (46, 52, 61), "CARD": (53, 59, 67),
+             "CARD_SEL": (64, 58, 86), "EDGE": (74, 81, 91),
+             "ACCENT": (160, 122, 212), "INK": (238, 241, 244), "MUTED": (170, 179, 189)}
     joy = sdl.SDL_JoystickOpen(0)
     # 轮询摇杆状态（按钮边沿 + 轴死区）：retrogame_joypad 的轴会持续报噪声事件，
     # 只靠 SDL 事件队列会被噪声淹没（真机实测），故主循环改读状态。
@@ -499,14 +463,14 @@ def run_ui(games):
     # BananaOS-inspired presentation on the verified single-window
     # architecture: Plaza-like neutral panels, EasyRPG purple accent,
     # card rows, a details pane, and one-line control chips.
-    BG = (35, 39, 45)
-    PANEL = (46, 52, 61)
-    CARD = (53, 59, 67)
-    CARD_SEL = (64, 58, 86)
-    EDGE = (74, 81, 91)
-    ACCENT = (160, 122, 212)
-    INK = (238, 241, 244)
-    MUTED = (170, 179, 189)
+    BG = C["BG"]
+    PANEL = C["PANEL"]
+    CARD = C["CARD"]
+    CARD_SEL = C["CARD_SEL"]
+    EDGE = C["EDGE"]
+    ACCENT = C["ACCENT"]
+    INK = C["INK"]
+    MUTED = C["MUTED"]
     LIST_X, LIST_W = 28, 600
     DETAIL_X, DETAIL_W = 652, 344
     LIST_TOP, FOOT_Y, ROW_GAP = 104, 708, 7
@@ -529,12 +493,6 @@ def run_ui(games):
                   tr("游戏中长按 Select 重启（松手取消）",
                      "in game hold Select to restart (release cancels)")):
         foot_chips.append(make_texture(sdl, ttf, ren, font_small, label, INK))
-    # 上次游戏的退出提示（崩溃/core 不可用）：预渲染成醒目纹理，
-    # 底栏显示一次后随时间自动消失，不影响正常按键说明。
-    notice_text = take_exit_notice()
-    notice_tex = make_texture(sdl, ttf, ren, font_small, notice_text, (255, 196, 120)) if notice_text else None
-    notice_deadline = time.monotonic() + 6.0 if notice_text else 0.0
-    notice_was_visible = bool(notice_text)
     item_tex = []  # (tex_norm, tex_hi, badge_tex, badge_w, w, h)
     detail_tex = []  # (title, meta, path) textures for the selected game
     for name, path in games:
@@ -579,6 +537,22 @@ def run_ui(games):
     dirty = True
     ev = ctypes.create_string_buffer(128)
 
+    def profile_box(x, y, w, h, fill, border, band, low, edge=2, shadow=False):
+        """Graphical-profile physical box: hard shadow + low edge + top band
+        + border, drawn with the existing primitives. Coordinates unchanged."""
+        if shadow:
+            fill_rect(sdl, x + 4, y + 4, w, h, (0, 0, 0) if pal is None or pal.base == "dark" else (58, 46, 20))
+        fill_rect(sdl, x, y, w, h, fill)
+        if low:
+            fill_rect(sdl, x, y + h - low, w, low, low_col)
+        if band:
+            fill_rect(sdl, x, y, w, band, band_col)
+        draw_border(sdl, x, y, w, h, border, edge)
+
+    # Profile-style band / low-edge colours (accent five-shade when available).
+    band_col = pal.accent_band if pal else EDGE
+    low_col = pal.accent_low if pal else EDGE
+
     def draw_frame():
         sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
         sdl.SDL_RenderClear(ren)
@@ -594,8 +568,8 @@ def run_ui(games):
             for t, w, h in empty_tex:
                 draw_tex(sdl, t, LIST_X + 20, y, w, h)
                 y += h + 8
-            fill_rect(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, PANEL)
-            draw_border(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, EDGE, 2)
+            profile_box(DETAIL_X, LIST_TOP, DETAIL_W, 560, PANEL,
+                        pal.edge if pal else EDGE, 8, 6, edge=2, shadow=True)
         else:
             text_h = item_tex[0][5] if item_tex else 28
             row_h = text_h + 14
@@ -609,10 +583,15 @@ def run_ui(games):
             for i in range(start, min(len(games), start + per_page)):
                 tn, thi, badge_tex, badge_w, w, h = item_tex[i]
                 selected = (i == idx)
-                fill_rect(sdl, LIST_X, y, LIST_W, h + 8,
-                          CARD_SEL if selected else CARD)
-                draw_border(sdl, LIST_X, y, LIST_W, h + 8,
-                            ACCENT if selected else EDGE, 2 if selected else 1)
+                if selected:
+                    # Selected card uses the accent plate recipe (band + low
+                    # edge + hard shadow), per profile U5.
+                    profile_box(LIST_X, y, LIST_W, h + 8, CARD_SEL,
+                                pal.accent_light if pal else ACCENT,
+                                4, 4, edge=2, shadow=True)
+                else:
+                    fill_rect(sdl, LIST_X, y, LIST_W, h + 8, CARD)
+                    draw_border(sdl, LIST_X, y, LIST_W, h + 8, EDGE, 1)
                 draw_tex(sdl, thi if selected else tn, LIST_X + 42, y + 4, w, h)
                 if badge_tex[0]:
                     draw_tex(sdl, badge_tex[0],
@@ -629,9 +608,9 @@ def run_ui(games):
                 fill_rect(sdl, LIST_X + LIST_W + 8, LIST_TOP, 6, track_h, PANEL)
                 fill_rect(sdl, LIST_X + LIST_W + 8, thumb_y, 6, thumb_h, ACCENT)
 
-            # Details pane for the current selection.
-            fill_rect(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, PANEL)
-            draw_border(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 560, EDGE, 2)
+            # Details pane for the current selection (profile panel recipe).
+            profile_box(DETAIL_X, LIST_TOP, DETAIL_W, 560, PANEL,
+                        pal.edge if pal else EDGE, 8, 6, edge=2, shadow=True)
             fill_rect(sdl, DETAIL_X, LIST_TOP, DETAIL_W, 4, ACCENT)
             d_title, d_meta, d_path = detail_tex[idx]
             dy = LIST_TOP + 34
@@ -648,26 +627,18 @@ def run_ui(games):
                          LIST_TOP + 492, detail_action_w, detail_action_h)
 
         # One-line controls footer: chip backgrounds under cached text.
-        # 有退出提示且在展示窗口内时，底栏改显示醒目提示（替换按键说明），
-        # 到期后自动恢复按键说明——提示是上一次游戏异常退出的诊断信息。
         fill_rect(sdl, 0, FOOT_Y - 12, 1024, 64, PANEL)
         fill_rect(sdl, 0, FOOT_Y - 12, 1024, 2, EDGE)
-        if notice_tex and time.monotonic() < notice_deadline:
-            fill_rect(sdl, LIST_X, FOOT_Y + 4, 968, 38, CARD_SEL)
-            draw_border(sdl, LIST_X, FOOT_Y + 4, 968, 38, (255, 196, 120), 2)
-            draw_tex(sdl, notice_tex[0], LIST_X + 14, FOOT_Y + 13,
-                     notice_tex[1], notice_tex[2])
-        else:
-            x = LIST_X
-            for tex, w, h in foot_chips:
-                chip_w = w + 28
-                fill_rect(sdl, x, FOOT_Y + 4, chip_w, 38, CARD)
-                draw_border(sdl, x, FOOT_Y + 4, chip_w, 38, EDGE, 1)
-                if tex:
-                    draw_tex(sdl, tex, x + 14, FOOT_Y + 13, w, h)
-                x += chip_w + 10
-                if x > 1000:
-                    break
+        x = LIST_X
+        for tex, w, h in foot_chips:
+            chip_w = w + 28
+            fill_rect(sdl, x, FOOT_Y + 4, chip_w, 38, CARD)
+            draw_border(sdl, x, FOOT_Y + 4, chip_w, 38, EDGE, 1)
+            if tex:
+                draw_tex(sdl, tex, x + 14, FOOT_Y + 13, w, h)
+            x += chip_w + 10
+            if x > 1000:
+                break
         sdl.SDL_RenderPresent(ren)
 
     # 主循环：轮询摇杆状态（边沿检测）+ 键盘事件（非键盘输入时迅速超时）。
@@ -749,12 +720,7 @@ def run_ui(games):
                     axis_latched = 0
             if not running:
                 break
-        # 3) 变化才重绘；无变化时短睡避免空转。
-        # 退出提示靠超时自动消失：可见状态翻转时补一次重绘恢复按键说明。
-        notice_visible = bool(notice_tex) and time.monotonic() < notice_deadline
-        if notice_visible != notice_was_visible:
-            dirty = True
-            notice_was_visible = notice_visible
+        # 3) 变化才重绘；无变化时短睡避免空转
         if dirty:
             draw_frame()
             dirty = False
@@ -762,7 +728,7 @@ def run_ui(games):
 
     # 清理纹理
     for tex in (title_tex, count_tex,
-                marker_tex, detail_action_tex, notice_tex):
+                marker_tex, detail_action_tex):
         if tex:
             sdl.SDL_DestroyTexture(tex)
     for tex, _w, _h in foot_chips:
@@ -777,8 +743,12 @@ def run_ui(games):
             if tex[0]: sdl.SDL_DestroyTexture(tex[0])
     for t, _w, _h in empty_tex:
         if t: sdl.SDL_DestroyTexture(t)
-    if font: ttf.TTF_CloseFont(font)
-    if font_small: ttf.TTF_CloseFont(font_small)
+    if fb is not None:
+        # FontBook owns all opened faces (primary + fallback) and closes them.
+        fb.close()
+    else:
+        if font: ttf.TTF_CloseFont(font)
+        if font_small: ttf.TTF_CloseFont(font_small)
     if ren: sdl.SDL_DestroyRenderer(ren)
     if win: sdl.SDL_DestroyWindow(win)
     sdl.SDL_Quit()

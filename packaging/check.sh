@@ -14,12 +14,14 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          assets/current-release.svg \
          packaging/build-package.sh packaging/core-info.txt packaging/EasyRPG.sh \
          packaging/gen-gbk-table.py packaging/install-package.sh packaging/update-badge.sh \
-         src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py \
+         src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py src/banana_ui.py \
          src/launch.sh src/launch-game.sh \
          src/install.sh src/uninstall.sh \
          src/bin/panel-switcher.sh src/bin/merge-systems.py \
          src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
          src/assets/gbk_table.bin src/assets/icon.png \
+         src/assets/fonts/PixelifySans-Regular.ttf src/assets/fonts/PixelifySans-Medium.ttf \
+         src/assets/fonts/OFL.txt \
          packaging/covers/manifest.txt; do
     [ -f "$f" ] || bad "missing file: $f"
 done
@@ -64,7 +66,7 @@ fi
 
 note "== 4. Python sources compile =="
 python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
-    src/easyrpg-menu.py src/langpick.py src/bin/merge-systems.py \
+    src/easyrpg-menu.py src/langpick.py src/banana_ui.py src/bin/merge-systems.py \
     src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py || bad "python compile failed"
 note "  compiled OK"
 
@@ -107,6 +109,10 @@ want = {
     'apps/easyrpg/assets/LICENSE': None,
     'apps/easyrpg/assets/THIRD_PARTY.md': None,
     'apps/easyrpg/assets/icon.png': None,
+    'apps/easyrpg/banana_ui.py': None,
+    'apps/easyrpg/assets/fonts/PixelifySans-Regular.ttf': None,
+    'apps/easyrpg/assets/fonts/PixelifySans-Medium.ttf': None,
+    'apps/easyrpg/assets/fonts/OFL.txt': None,
     'apps/easyrpg/images/icon.png': None,
     'apps/easyrpg/runtime/easyrpg_libretro.so': None,
     'apps/easyrpg/runtime/core-info.txt': None,

@@ -50,6 +50,12 @@ mkdir -p "$STAGE/apps/easyrpg/runtime" "$STAGE/apps/easyrpg/bin" "$STAGE/apps/ea
 cp "$ROOT/src/"* "$STAGE/apps/easyrpg/" 2>/dev/null || true
 cp "$ROOT/src/bin/"* "$STAGE/apps/easyrpg/bin/" 2>/dev/null || true
 cp "$ROOT/src/assets/"* "$STAGE/apps/easyrpg/assets/" 2>/dev/null || true
+# Bundled UI fonts (Pixelify Sans for Latin/digits, per the graphical
+# profile). `cp src/assets/*` skips subdirectories, so copy fonts explicitly.
+if [ -d "$ROOT/src/assets/fonts" ]; then
+    mkdir -p "$STAGE/apps/easyrpg/assets/fonts"
+    cp "$ROOT/src/assets/fonts/"* "$STAGE/apps/easyrpg/assets/fonts/" 2>/dev/null || true
+fi
 # Game cover art (title screens + text fallbacks) shipped with the app.
 cp "$ROOT/packaging/covers/"* "$STAGE/apps/easyrpg/covers/" 2>/dev/null || true
 python3 -I -c "import os,shutil,sys;app=os.path.join(sys.argv[1],'apps','easyrpg');[shutil.rmtree(os.path.join(app,d),ignore_errors=True) for d in ('__pycache__',os.path.join('bin','__pycache__'))]" "$STAGE_WIN"
