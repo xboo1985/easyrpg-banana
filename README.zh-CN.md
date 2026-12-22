@@ -15,10 +15,10 @@
 
 > **非官方声明。** EasyRPG for BananaOS 是一款面向 BananaOS 的非官方应用，并非由 BananaOS 开发者制作、认可或支持，也不与其存在任何关联。支持与问题反馈请提交到本项目自己的 [issue 追踪器](https://github.com/xboo1985/easyrpg-banana/issues)，而非 BananaOS 项目。
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.9"><strong>v0.6.9 · 预发布</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.10"><strong>v0.6.10 · 预发布</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.9/EasyRPG-v0.6.9-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.10/EasyRPG-v0.6.10-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
 </p>
 
 ## 实机截图
@@ -62,7 +62,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 
 在 **RG DS / RG DS Plus**（BananaOS 0.7.0 或 0.8.x）上：
 
-1. 下载 [v0.6.9 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.9/EasyRPG-v0.6.9-BananaOS-aarch64.zip)；
+1. 下载 [v0.6.10 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.10/EasyRPG-v0.6.10-BananaOS-aarch64.zip)；
 2. 解压到第一张卡的 **`/data/store` 目录**。ZIP 顶层直接是 `apps/` 和 `tiles/`，没有 `store/` 外层、也没有 `roms/ports/`；
 3. 打开 **EasyRPG** 磁贴一次，`launch.sh` 会自动完成注册；也可手动运行 `sh /data/store/apps/easyrpg/install.sh`；
 4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `roms/easyrpg/`。ZIP 不含任何商业游戏。
@@ -74,7 +74,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 ```sh
 # 在本仓库目录执行（需要把 aarch64 核心放到 packaging/ 旁边）
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.6.9-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.6.10-BananaOS-aarch64.zip
 ```
 
 没有掌机？见[无设备验证指南](docs/NO-HARDWARE-TESTING.md)：静态校验、QEMU 整机启动，以及哪些项目确实需要真机。

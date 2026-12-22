@@ -52,35 +52,61 @@ def tr(zh, en):
 
 
 def scan_games():
-    """扫描两个卡的 EASYRPG 目录：文件夹型以 RPG_RT.ldb 为条目，压缩包型直接以文件为条目。
+    """扫描两个卡的 EASYRPG 目录：压缩包型 + 顶层文件夹型游戏。
+
+    - 压缩包型：递归扫描 .zip / .lzh / .easyrpg / .squashfs / .sqsh。
+    - 文件夹型：只认 ROMS 顶层目录里含 RPG_RT.ldb 的游戏文件夹，
+      显示为 RPG_RT.ini 里的 GameTitle 或文件夹名，不显示 .ldb 后缀。
+    - 所有以 '.' 开头的隐藏/缓存目录（.easyrpg-sqcache、.easyrpg-zipcache、
+      .mnt 等）一律跳过：里面的 RPG_RT.ldb 是解压缓存，不是独立游戏。
 
     exFAT 大小写不敏感：/data/roms/EASYRPG 与 /data/roms/easyrpg 是同一目录，
     故按 (dev, ino) 去重，避免同一游戏出现两次。
     """
     games = []
     seen = set()
+    archive_exts = (".zip", ".lzh", ".easyrpg", ".squashfs", ".sqsh")
+
+    def add(name, path):
+        try:
+            st = os.stat(path)
+            key = (st.st_dev, st.st_ino)
+        except OSError:
+            key = path
+        if key in seen:
+            return
+        seen.add(key)
+        games.append((name, path))
+
     for base in ROMS_DIRS:
         if not os.path.isdir(base):
             continue
+        # 1) 压缩包型游戏（跳过隐藏/缓存目录）。
         for root, dirs, files in os.walk(base):
-            dirs.sort()
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
             for f in sorted(files):
-                low = f.lower()
-                if not (low.endswith(".ldb") or low.endswith((".zip", ".lzh", ".easyrpg", ".squashfs", ".sqsh"))):
+                if not f.lower().endswith(archive_exts):
                     continue
                 p = os.path.join(root, f)
-                try:
-                    st = os.stat(p)
-                    key = (st.st_dev, st.st_ino)
-                except OSError:
-                    key = p
-                if key in seen:
-                    continue
-                seen.add(key)
-                if low.endswith(".ldb"):
-                    games.append((display_name(os.path.dirname(p), f), p))
-                else:
-                    games.append((os.path.splitext(f)[0], p))
+                add(os.path.splitext(f)[0], p)
+        # 2) 顶层文件夹型游戏：目录内存在 RPG_RT.ldb 才收录。
+        try:
+            top = sorted(os.listdir(base))
+        except OSError:
+            continue
+        for d in top:
+            if d.startswith("."):
+                continue
+            folder = os.path.join(base, d)
+            if not os.path.isdir(folder):
+                continue
+            try:
+                ldb = next((os.path.join(folder, f) for f in sorted(os.listdir(folder))
+                            if f.lower() == "rpg_rt.ldb" and os.path.isfile(os.path.join(folder, f))), None)
+            except OSError:
+                continue
+            if ldb:
+                add(display_name(folder, os.path.basename(ldb)), ldb)
     return games
 
 
