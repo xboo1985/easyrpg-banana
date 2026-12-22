@@ -64,8 +64,9 @@ fi
 
 say "2) 移除 $SETCONF 中的 core.easyrpg"
 if [ -f "$SETCONF" ]; then
-    grep -v '^[[:space:]]*core\.easyrpg[[:space:]]*=' "$SETCONF" > "$SETCONF.easyrpgtmp" 2>/dev/null &&
-        mv -f "$SETCONF.easyrpgtmp" "$SETCONF"
+    # grep -v returns 1 when no lines remain, so never gate mv on its status.
+    grep -v '^[[:space:]]*core\.easyrpg[[:space:]]*=' "$SETCONF" > "$SETCONF.easyrpgtmp" 2>/dev/null || true
+    [ -f "$SETCONF.easyrpgtmp" ] && mv -f "$SETCONF.easyrpgtmp" "$SETCONF"
 fi
 
 say "3) 还原系统货架图标（主题映射/主题设置）"

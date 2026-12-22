@@ -7,6 +7,7 @@ Game-list fix release. v0.6.9's picker walked the whole `roms/easyrpg` tree and 
 - **Cache directories no longer appear as games (`src/easyrpg-picker.py: scan_games`)** — `os.walk` prunes every directory starting with `.` (`.easyrpg-sqcache`, `.easyrpg-zipcache`, `.mnt`, …), so cached `RPG_RT.ldb` unpack fragments are never listed.
 - **Top-level game folders are preserved** — direct folders under `ROMS` that contain `RPG_RT.ldb` are still listed, using the `GameTitle` from `RPG_RT.ini` (GBK-aware) or the folder name, never a `.ldb` filename. Archive games (`.zip`, `.lzh`, `.easyrpg`, `.squashfs`, `.sqsh`) keep their recursive scan; `(st_dev, st_ino)` deduplication keeps exFAT case-insensitive aliases from appearing twice.
 - **Direct launch unchanged** — passing a `.ldb` path explicitly on the command line still launches that game directly.
+- **`uninstall.sh` settings cleanup edge case** — `grep -v ... && mv` skipped the cleanup when `core.easyrpg` was the only line in `settings.conf` (grep returns 1 when no lines are selected). The uninstaller now uses the same guarded `grep -v ... || true; [ -f tmp ] && mv` pattern as `store-remove.sh`.
 
 ### Included from v0.6.9
 
@@ -38,6 +39,7 @@ Source tarball: `EasyRPG-v0.6.10-source.tar.gz`.
 - **屏蔽缓存目录（`src/easyrpg-picker.py: scan_games`）** —— `os.walk` 跳过所有以 `.` 开头的目录（`.easyrpg-sqcache`、`.easyrpg-zipcache`、`.mnt` 等），缓存中的 `RPG_RT.ldb` 解压碎片不再进入列表。
 - **保留顶层文件夹型游戏** —— `ROMS` 顶层含 `RPG_RT.ldb` 的游戏文件夹照常显示，优先取 `RPG_RT.ini` 里的 `GameTitle`（支持 GBK），否则取文件夹名，不再显示 `.ldb` 后缀；压缩包型（`.zip` / `.lzh` / `.easyrpg` / `.squashfs` / `.sqsh`）仍递归扫描，并按 `(st_dev, st_ino)` 去重避免 exFAT 大小写别名重复。
 - **命令行直传不变** —— 直接以参数传入 `.ldb` 路径启动游戏的功能保留。
+- **`uninstall.sh` 清理边界修复** —— 当 `settings.conf` 中只有 `core.easyrpg` 一行时，`grep -v ... && mv` 会因 grep 无匹配返回 1 而跳过 mv，导致该行残留。现改为与 `store-remove.sh` 一致的 `grep -v ... || true; [ -f tmp ] && mv` 写法。
 
 ### 继承自 v0.6.9
 
