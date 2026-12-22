@@ -122,10 +122,18 @@ def _gbk_table():
     try:
         import struct
         import zlib
-        blob = zlib.decompress(open(os.path.join(APP_DIR, "gbk_table.bin"), "rb").read())
-        for off in range(0, len(blob), 6):
-            k, v = struct.unpack_from("<IH", blob, off)
-            _GBK_TABLE[k] = v
+        # The Store package ships the table under assets/; older installs may
+        # have it next to the picker. Accept either location.
+        blob = None
+        for rel in ("gbk_table.bin", "assets/gbk_table.bin"):
+            path = os.path.join(APP_DIR, rel)
+            if os.path.isfile(path):
+                blob = zlib.decompress(open(path, "rb").read())
+                break
+        if blob is not None:
+            for off in range(0, len(blob), 6):
+                k, v = struct.unpack_from("<IH", blob, off)
+                _GBK_TABLE[k] = v
     except Exception:
         pass
     return _GBK_TABLE

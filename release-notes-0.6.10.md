@@ -8,6 +8,7 @@ Game-list fix release. v0.6.9's picker walked the whole `roms/easyrpg` tree and 
 - **Top-level game folders are preserved** — direct folders under `ROMS` that contain `RPG_RT.ldb` are still listed, using the `GameTitle` from `RPG_RT.ini` (GBK-aware) or the folder name, never a `.ldb` filename. Archive games (`.zip`, `.lzh`, `.easyrpg`, `.squashfs`, `.sqsh`) keep their recursive scan; `(st_dev, st_ino)` deduplication keeps exFAT case-insensitive aliases from appearing twice.
 - **Direct launch unchanged** — passing a `.ldb` path explicitly on the command line still launches that game directly.
 - **`uninstall.sh` settings cleanup edge case** — `grep -v ... && mv` skipped the cleanup when `core.easyrpg` was the only line in `settings.conf` (grep returns 1 when no lines are selected). The uninstaller now uses the same guarded `grep -v ... || true; [ -f tmp ] && mv` pattern as `store-remove.sh`.
+- **GBK game titles work from a fresh Store install** — `_gbk_table()` loaded `gbk_table.bin` only from the app root, while the Store package ships it under `assets/gbk_table.bin`, so GBK `GameTitle` strings fell back to folder names. Both locations are now accepted.
 
 ### Included from v0.6.9
 
@@ -40,6 +41,7 @@ Source tarball: `EasyRPG-v0.6.10-source.tar.gz`.
 - **保留顶层文件夹型游戏** —— `ROMS` 顶层含 `RPG_RT.ldb` 的游戏文件夹照常显示，优先取 `RPG_RT.ini` 里的 `GameTitle`（支持 GBK），否则取文件夹名，不再显示 `.ldb` 后缀；压缩包型（`.zip` / `.lzh` / `.easyrpg` / `.squashfs` / `.sqsh`）仍递归扫描，并按 `(st_dev, st_ino)` 去重避免 exFAT 大小写别名重复。
 - **命令行直传不变** —— 直接以参数传入 `.ldb` 路径启动游戏的功能保留。
 - **`uninstall.sh` 清理边界修复** —— 当 `settings.conf` 中只有 `core.easyrpg` 一行时，`grep -v ... && mv` 会因 grep 无匹配返回 1 而跳过 mv，导致该行残留。现改为与 `store-remove.sh` 一致的 `grep -v ... || true; [ -f tmp ] && mv` 写法。
+- **全新商店安装也能正确显示 GBK 中文标题** —— `_gbk_table()` 原先只从应用根目录读 `gbk_table.bin`，而商店包将其放在 `assets/gbk_table.bin`，导致 GBK 的 `GameTitle` 回退为文件夹名。现同时兼容两个位置。
 
 ### 继承自 v0.6.9
 
