@@ -19,6 +19,7 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          src/install.sh src/uninstall.sh \
          src/bin/panel-switcher.sh src/bin/merge-systems.py \
          src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
+         src/bin/owned-files.py packaging/store-remove.sh \
          src/assets/gbk_table.bin src/assets/icon.png \
          src/assets/fonts/PixelifySans-Regular.ttf src/assets/fonts/PixelifySans-Medium.ttf \
          src/assets/fonts/OFL.txt \
@@ -67,13 +68,14 @@ fi
 note "== 4. Python sources compile =="
 python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
     src/easyrpg-menu.py src/langpick.py src/banana_ui.py src/bin/merge-systems.py \
-    src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py || bad "python compile failed"
+    src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
+    src/bin/owned-files.py || bad "python compile failed"
 note "  compiled OK"
 
 note "== 5. Shell scripts: dash syntax =="
 for f in packaging/build-package.sh packaging/check.sh packaging/update-badge.sh src/launch.sh \
          src/launch-game.sh src/bin/panel-switcher.sh src/install.sh \
-         src/uninstall.sh packaging/install-package.sh packaging/EasyRPG.sh; do
+         src/uninstall.sh packaging/store-remove.sh packaging/install-package.sh packaging/EasyRPG.sh; do
     sh -n "$f" || bad "sh -n failed: $f"
 done
 note "  syntax OK"
@@ -104,6 +106,7 @@ want = {
     'apps/easyrpg/bin/auto-cover.py': None,
     'apps/easyrpg/bin/shelf-icon.py': None,
     'apps/easyrpg/bin/unpack-zip.py': None,
+    'apps/easyrpg/bin/owned-files.py': None,
     'apps/easyrpg/covers/manifest.txt': None,
     'apps/easyrpg/assets/gbk_table.bin': None,
     'apps/easyrpg/assets/LICENSE': None,

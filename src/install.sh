@@ -6,7 +6,6 @@
 set -eu
 DATA=${DATA:-/data}
 D=$DATA/store/apps/easyrpg
-CORE_DST=$DATA/retroarch/cores/easyrpg_libretro.so
 SYS=$DATA/banana/systems.conf
 SETCONF=$DATA/banana/settings.conf
 
@@ -43,9 +42,9 @@ or drop .zip / .squashfs packs here. Open the EasyRPG app to play.
 EOF
 done
 
-if [ ! -f "$CORE_DST" ] && [ -f "$D/runtime/easyrpg_libretro.so" ]; then
-    cp "$D/runtime/easyrpg_libretro.so" "$CORE_DST"
-fi
+# The core and generated covers are installed by bin/owned-files.py, which
+# records the digest of each file it actually creates so uninstall only removes
+# files we own and that the user has not replaced.
 
 # Keep one pristine copy of the user's file before our first modification.
 touch "$SYS"
@@ -61,52 +60,10 @@ grep -v '^[[:space:]]*core\.easyrpg[[:space:]]*=' "$SETCONF" > "$SETCONF.easyrpg
 printf 'core.easyrpg = easyrpg\n' >> "$SETCONF.easyrpgtmp"
 mv -f "$SETCONF.easyrpgtmp" "$SETCONF"
 
-# Cover art: the shelf (banana-ui) shows roms/easyrpg/media/box/<stem>.png.
-# Ship covers made from each game's own title screen (or a text fallback).
-# Only install a cover when its game is actually present, and never overwrite
-# one the user already has, so custom art survives a reinstall.
-"$PY" - "$D/covers" "$DATA/roms/easyrpg" <<'PY'
-import os, shutil, sys
-src, roms = sys.argv[1], sys.argv[2]
-manifest = os.path.join(src, "manifest.txt")
-if not os.path.isfile(manifest) or not os.path.isdir(roms):
-    sys.exit(0)
-# names of the game files present (without extension), lowercased
-games = set()
-for n in os.listdir(roms):
-    low = n.lower()
-    for ext in (".squashfs", ".sqsh", ".zip", ".lzh", ".ldb"):
-        if low.endswith(ext):
-            games.add(n[:-len(ext)].lower())
-            break
-box = os.path.join(roms, "media", "box")
-added = 0
-try:
-    names = [l.strip() for l in open(manifest, encoding="utf-8") if l.strip()]
-except OSError:
-    names = []
-for fn in names:
-    stem = fn[:-4] if fn.lower().endswith(".png") else fn
-    if stem.lower() not in games:
-        continue
-    srcp = os.path.join(src, fn)
-    if not os.path.isfile(srcp):
-        continue
-    try:
-        os.makedirs(box, exist_ok=True)
-    except OSError:
-        break
-    dstp = os.path.join(box, fn)
-    if os.path.exists(dstp):
-        continue
-    try:
-        shutil.copyfile(srcp, dstp)
-        added += 1
-    except OSError:
-        pass
-if added:
-    print("installed %d game covers" % added)
-PY
+# Core + cover art with an ownership ledger (see bin/owned-files.py).
+# Only files created by this installer are recorded; the CN wizard's
+# .cn-easyrpg marker is cleared because the Store now owns the install.
+"$PY" "$D/bin/owned-files.py" install "$DATA" "$D"
 
 # Shelf icon: banana-ui maps system icons from the active theme's json. Built-in
 # dark/light have no json, so shelf-icon.py creates a minimal user theme that

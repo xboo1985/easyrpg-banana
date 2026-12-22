@@ -4,7 +4,6 @@
 set -u
 DATA=${DATA:-/data}
 D=$DATA/store/apps/easyrpg
-CORE_DST=$DATA/retroarch/cores/easyrpg_libretro.so
 SYS=$DATA/banana/systems.conf
 SETCONF=$DATA/banana/settings.conf
 TILE=$DATA/store/tiles/EasyRPG.sh
@@ -74,33 +73,14 @@ if command -v "$PY" >/dev/null 2>&1 && [ -f "$D/bin/shelf-icon.py" ] && [ -f "$S
     "$PY" "$D/bin/shelf-icon.py" uninstall "$SETCONF" || true
 fi
 
-say "4) 移除本应用生成的游戏封面（用户自己的封面保留）"
-# Only remove covers listed in our manifest; user-supplied art is left alone.
-"$PY" - "$D/covers/manifest.txt" "$DATA/roms/easyrpg/media/box" <<'PY' 2>/dev/null || true
-import os, sys
-manifest, box = sys.argv[1], sys.argv[2]
-if not os.path.isfile(manifest) or not os.path.isdir(box):
-    sys.exit(0)
-for line in open(manifest, encoding="utf-8"):
-    name = line.strip()
-    if not name:
-        continue
-    p = os.path.join(box, name)
-    try:
-        if os.path.isfile(p):
-            os.remove(p)
-    except OSError:
-        pass
-try:
-    if not os.listdir(box):
-        os.rmdir(box)
-        os.rmdir(os.path.dirname(box))  # media/, only if empty
-except OSError:
-    pass
-PY
+say "4) 仅清理有归属记录且内容未变的核心与封面"
+# Ownership ledger protects pre-existing, user-replaced and legacy files.
+if [ -f "$D/bin/owned-files.py" ] && command -v "$PY" >/dev/null 2>&1; then
+    "$PY" "$D/bin/owned-files.py" remove "$DATA" || true
+fi
 
-say "5) 删除核心、磁贴与应用本体（完整卸载）"
-rm -f "$CORE_DST" "$TILE" \
+say "5) 删除磁贴与应用本体（完整卸载；游戏与存档保留）"
+rm -f "$TILE" \
     "$DATA/store/tiles/media/box/EasyRPG.png" \
     "$DATA/store/tiles/media/label/EasyRPG.png"
 # Also clear legacy Ports shortcuts left behind by older (<0.6.3) installs;
