@@ -23,7 +23,7 @@ Verified before shipping: ELF AArch64; `DT_NEEDED` unchanged from the previous c
 
 ### Installer fix (`src/bin/owned-files.py`)
 
-The ownership ledger previously copied the core only when `retroarch/cores/easyrpg_libretro.so` was absent, so upgrades with an unchanged core hash worked, but a core version bump would leave the old binary installed. v0.7.1 upgrades the core only when it is recorded in `/data/banana/.easyrpg-owned.json` and its digest still matches the record (i.e. installer-owned and unmodified), then updates the ledger to the new digest. Pre-existing cores without a ledger entry and user-replaced cores are never overwritten; cover protection is unchanged.
+The ownership ledger previously copied the core only when `retroarch/cores/easyrpg_libretro.so` was absent, so upgrades with an unchanged core hash worked, but a core version bump would leave the old binary installed. v0.7.1 upgrades the core only when it is recorded in `/data/banana/.easyrpg-owned.json` and its digest still matches the record (installer-owned and unmodified), or when a legacy install has no ledger but the core's SHA-256 matches the exact core binary shipped by earlier releases. In both cases the ledger is updated to the new digest. User-replaced cores and other pre-existing cores are never overwritten; cover protection is unchanged.
 
 ### Upgrade
 
@@ -58,7 +58,7 @@ Download `EasyRPG-v0.7.1-BananaOS-aarch64.zip` (manual install) or `EasyRPG-0.7.
 
 ### 安装器修复（`src/bin/owned-files.py`）
 
-归属台账此前只在 `retroarch/cores/easyrpg_libretro.so` 不存在时复制核心：核心哈希不变时的升级没问题，但核心版本升级会留下旧二进制。v0.7.1 仅当核心已在 `/data/banana/.easyrpg-owned.json` 登记且哈希与记录一致（即本安装器创建且未被改动）时才升级替换，并把台账更新为新哈希；未登记或用户自行替换的核心绝不覆盖，封面保护规则不变。
+归属台账此前只在 `retroarch/cores/easyrpg_libretro.so` 不存在时复制核心：核心哈希不变时的升级没问题，但核心版本升级会留下旧二进制。v0.7.1 仅当核心已在 `/data/banana/.easyrpg-owned.json` 登记且哈希与记录一致（本安装器创建且未被改动），或无台账但核心 SHA-256 精确匹配历次发布过的旧核心时，才升级替换并写入新哈希；用户自行替换或其他来源的核心绝不覆盖，封面保护规则不变。
 
 ### 升级方式
 

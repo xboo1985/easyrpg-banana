@@ -25,6 +25,12 @@ LEDGER = "banana/.easyrpg-owned.json"
 CN_MARKER = "banana/.cn-easyrpg"
 CORE_REL = "retroarch/cores/easyrpg_libretro.so"
 GAMES = (".squashfs", ".sqsh", ".zip", ".lzh", ".ldb")
+# Core binaries shipped by previous releases of this app. Used only to
+# recognise an un-ledgered legacy install so a core bump can safely replace
+# our own old binary without ever touching a user-supplied core.
+LEGACY_CORE_SHA256 = frozenset({
+    "79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d",
+})
 
 
 def digest(path):
@@ -90,6 +96,15 @@ def install(data, app):
         elif CORE_REL in owned:
             try:
                 if digest(dst) == owned[CORE_REL] and owned[CORE_REL] != src_digest:
+                    shutil.copy2(src, dst)
+                    owned[CORE_REL] = src_digest
+                    added = True
+            except OSError:
+                pass
+        else:
+            # Legacy install without a ledger: adopt only our known old core.
+            try:
+                if digest(dst) in LEGACY_CORE_SHA256 and digest(dst) != src_digest:
                     shutil.copy2(src, dst)
                     owned[CORE_REL] = src_digest
                     added = True
