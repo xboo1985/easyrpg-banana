@@ -192,6 +192,34 @@ def _load_sdl():
     return sdl, ttf
 
 
+class _DisplayMode(ctypes.Structure):
+    _fields_ = [("format", ctypes.c_uint32), ("w", ctypes.c_int),
+                ("h", ctypes.c_int), ("refresh_rate", ctypes.c_int),
+                ("driverdata", VP)]
+
+
+def _display_size(sdl):
+    """Query the active panel resolution (RG DS 640x480, RG DS Plus 1024x768)."""
+    try:
+        sdl.SDL_GetCurrentDisplayMode.argtypes = [ctypes.c_int, ctypes.POINTER(_DisplayMode)]
+        sdl.SDL_GetCurrentDisplayMode.restype = ctypes.c_int
+        mode = _DisplayMode()
+        if sdl.SDL_GetCurrentDisplayMode(0, ctypes.byref(mode)) == 0 and mode.w >= 320 and mode.h >= 240:
+            return mode.w, mode.h
+    except Exception:
+        pass
+    return 1024, 768
+
+
+def _set_logical_size(sdl, ren, w=1024, h=768):
+    try:
+        sdl.SDL_RenderSetLogicalSize.argtypes = [VP, ctypes.c_int, ctypes.c_int]
+        sdl.SDL_RenderSetLogicalSize.restype = ctypes.c_int
+        return sdl.SDL_RenderSetLogicalSize(ren, w, h)
+    except Exception:
+        return -1
+
+
 class SurfHead(ctypes.Structure):
     _fields_ = [("flags", ctypes.c_uint32), ("format", VP), ("w", ctypes.c_int), ("h", ctypes.c_int)]
 
@@ -214,11 +242,13 @@ def _draw(sdl, ren, tex, x, y, w, h):
 def run_menu():
     vals = load_settings()
     sdl, ttf = _load_sdl()
-    win = sdl.SDL_CreateWindow(b"EasyRPG Settings", 0, 0, 1024, 768, 0x00000004)
+    panel_w, panel_h = _display_size(sdl)
+    win = sdl.SDL_CreateWindow(b"EasyRPG Settings", 0, 0, panel_w, panel_h, 0x00000004)
     if not win:
         print("create window failed", file=sys.stderr)
         return 1
     ren = sdl.SDL_CreateRenderer(win, -1, 0x02 | 0x04) or sdl.SDL_CreateRenderer(win, -1, 0x01)  # ACCEL|VSYNC
+    _set_logical_size(sdl, ren)
     # Fonts + colours from the graphical profile (graceful fallback on old images).
     try:
         import banana_ui

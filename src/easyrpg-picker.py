@@ -348,6 +348,37 @@ def load_sdl():
     return sdl, ttf
 
 
+class DisplayMode(ctypes.Structure):
+    # SDL_DisplayMode: format(u32) w(i32) h(i32) refresh_rate(i32) driverdata*
+    _fields_ = [("format", ctypes.c_uint32), ("w", ctypes.c_int),
+                ("h", ctypes.c_int), ("refresh_rate", ctypes.c_int),
+                ("driverdata", VP)]
+
+
+def display_size(sdl):
+    """Query the active panel resolution (RG DS 640x480, RG DS Plus 1024x768)."""
+    try:
+        sdl.SDL_GetCurrentDisplayMode.argtypes = [ctypes.c_int, ctypes.POINTER(DisplayMode)]
+        sdl.SDL_GetCurrentDisplayMode.restype = ctypes.c_int
+        mode = DisplayMode()
+        if sdl.SDL_GetCurrentDisplayMode(0, ctypes.byref(mode)) == 0 and mode.w >= 320 and mode.h >= 240:
+            return mode.w, mode.h
+    except Exception as e:
+        print("display mode query failed, using 1024x768:", e, file=sys.stderr)
+    return 1024, 768
+
+
+def set_logical_size(sdl, ren, w=1024, h=768):
+    """Keep UI code in 1024x768 logical coordinates; SDL scales to the panel."""
+    try:
+        sdl.SDL_RenderSetLogicalSize.argtypes = [VP, ctypes.c_int, ctypes.c_int]
+        sdl.SDL_RenderSetLogicalSize.restype = ctypes.c_int
+        return sdl.SDL_RenderSetLogicalSize(ren, w, h)
+    except Exception as e:
+        print("SDL_RenderSetLogicalSize unavailable:", e, file=sys.stderr)
+        return -1
+
+
 def text_pixel_width(ttf, font, text):
     """Measure UTF-8 text with SDL_ttf; fall back to a conservative estimate."""
     try:
@@ -431,11 +462,13 @@ def card_label(path):
 
 def run_ui(games):
     sdl, ttf = load_sdl()
-    # RPDS Plus 双屏：只开一个普通窗口（上屏 DSI-2），vsync 呈现。
+    # RG DS / RG DS Plus 双屏：只开一个普通窗口（上屏 DSI-2），vsync 呈现。
     # 注意：KMSDRM 下 FULLSCREEN 窗口会黑屏（真机实测），必须用普通窗口。
     # 双窗口逐帧重绘会闪烁，故固定单窗口 + 纹理缓存 + 只在变化时重绘。
+    # 窗口按真实面板尺寸创建，渲染逻辑尺寸固定 1024x768，两份机型共用一套 UI 坐标。
     SDL_WINDOW_SHOWN = 0x00000004
-    win = sdl.SDL_CreateWindow(b"EasyRPG", 0, 0, 1024, 768, SDL_WINDOW_SHOWN)
+    panel_w, panel_h = display_size(sdl)
+    win = sdl.SDL_CreateWindow(b"EasyRPG", 0, 0, panel_w, panel_h, SDL_WINDOW_SHOWN)
     if not win:
         print("create window failed", file=sys.stderr)
         return None
@@ -445,6 +478,7 @@ def run_ui(games):
     ren = sdl.SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC)
     if not ren:
         ren = sdl.SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE)
+    set_logical_size(sdl, ren)
     sdl._ren = ren
     # Fonts: Pixelify Sans for Latin/digits, Fusion Pixel for CJK (profile U3).
     # FontBook degrades to the old single-face behaviour on older SDL_ttf or

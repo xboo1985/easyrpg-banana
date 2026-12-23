@@ -86,6 +86,34 @@ def _load(sdl_mod=None):
     return sdl, ttf
 
 
+class _DisplayMode(ctypes.Structure):
+    _fields_ = [("format", ctypes.c_uint32), ("w", ctypes.c_int),
+                ("h", ctypes.c_int), ("refresh_rate", ctypes.c_int),
+                ("driverdata", VP)]
+
+
+def _display_size(sdl):
+    """Query the active panel resolution (RG DS 640x480, RG DS Plus 1024x768)."""
+    try:
+        sdl.SDL_GetCurrentDisplayMode.argtypes = [ctypes.c_int, ctypes.POINTER(_DisplayMode)]
+        sdl.SDL_GetCurrentDisplayMode.restype = ctypes.c_int
+        mode = _DisplayMode()
+        if sdl.SDL_GetCurrentDisplayMode(0, ctypes.byref(mode)) == 0 and mode.w >= 320 and mode.h >= 240:
+            return mode.w, mode.h
+    except Exception:
+        pass
+    return 1024, 768
+
+
+def _set_logical_size(sdl, ren, w=1024, h=768):
+    try:
+        sdl.SDL_RenderSetLogicalSize.argtypes = [VP, ctypes.c_int, ctypes.c_int]
+        sdl.SDL_RenderSetLogicalSize.restype = ctypes.c_int
+        return sdl.SDL_RenderSetLogicalSize(ren, w, h)
+    except Exception:
+        return -1
+
+
 def _tex(sdl, ttf, ren, font, text, color=(235, 235, 235)):
     surf = ttf.TTF_RenderUTF8_Blended(font, text.encode("utf-8"), Color(color[0], color[1], color[2], 255))
     if not surf:
@@ -125,8 +153,10 @@ def pick_language(sdl=None, ttf=None, ren=None, win=None, font=None, font_small=
         sdl, ttf = _load()
         sdl.SDL_Init(0x00000020 | 0x00002000 | 0x00000200)
         ttf.TTF_Init()
-        win = sdl.SDL_CreateWindow(b"EasyRPG", 0, 0, 1024, 768, 0x00000004)
+        panel_w, panel_h = _display_size(sdl)
+        win = sdl.SDL_CreateWindow(b"EasyRPG", 0, 0, panel_w, panel_h, 0x00000004)
         ren = sdl.SDL_CreateRenderer(win, -1, 0x02 | 0x04) or sdl.SDL_CreateRenderer(win, -1, 0x01)
+        _set_logical_size(sdl, ren)
         font = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 32)
         font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
         joy = sdl.SDL_JoystickOpen(0)
