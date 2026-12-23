@@ -12,20 +12,23 @@
 #   (extract easyrpg_libretro.so from the zip)
 #
 # The buildbot "latest" directory is a moving target, so this file pins the
-# exact build that was shipped in the v0.4.1 install ZIP. The .so embeds its
+# exact build that was shipped in the v0.7.1 install ZIP. The .so embeds its
 # upstream version string, which we verified by extracting strings from the
 # binary (see below).
 #
-# --- Pinned build (shipped in v0.4.1) ---
+# --- Pinned build (shipped in v0.7.1) ---
 # Upstream version string embedded in the binary:
-#   0.8.1.1-git+21@a3fbb7c-dirty
-# File size: 14621768 bytes
+#   0.8.2-git+6@cb3716d-dirty (EasyRPG Player 0.8.2 "Haste")
+# Build timestamp: 2026-12-23 10:03:34 GMT
+# File size: 15784104 bytes
 # MD5 (verified against the shipped file's known digest):
-#   5b2fd2ea3c529877a04b29f6184ae1c4
+#   3f65ac0bef3b432e4ac21ea63b331ba8
 # SHA256:
-#   79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d
+#   d80987d204a67eb7a6893663451412e57168eeb430a8b54cb85afc5f081b6215
+# ELF: AArch64, DT_NEEDED = libm/libstdc++/libgcc_s/libc/ld-linux-aarch64
+# (no new runtime library required; verified on BananaOS 0.8.1 / glibc 2.41)
 # Source upstream repositories:
-#   https://github.com/EasyRPG/Player   (Player 0.8.1.1, GPL-3.0)
+#   https://github.com/EasyRPG/Player   (Player 0.8.2 "Haste", GPL-3.0)
 #   https://github.com/EasyRPG/liblcf   (liblcf, GPL-3.0)
 #   libretro wrapper: https://github.com/libretro/easyrpg-libretro
 #
@@ -33,6 +36,6 @@
 # embedded version string, update the hashes/size above, and bump VERSION.
 # build-package.sh verifies the core against the MD5 below and refuses to
 # build with an unexpected core unless CORE_SKIP_CHECK=1 is set.
-CORE_MD5=5b2fd2ea3c529877a04b29f6184ae1c4
-CORE_SHA256=79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d
-CORE_UPSTREAM_VERSION=0.8.1.1-git+21@a3fbb7c-dirty
+CORE_MD5=3f65ac0bef3b432e4ac21ea63b331ba8
+CORE_SHA256=d80987d204a67eb7a6893663451412e57168eeb430a8b54cb85afc5f081b6215
+CORE_UPSTREAM_VERSION=0.8.2-git+6@cb3716d-dirty

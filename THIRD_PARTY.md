@@ -17,8 +17,8 @@ support and bug reports use this project's own
   download URL, embedded upstream version string, file size and MD5/SHA256 —
   is pinned in [`packaging/core-info.txt`](packaging/core-info.txt); the
   binary itself is distributed inside the Release install ZIP and is not
-  committed to git. For v0.4.1 the core embeds
-  `0.8.1.1-git+21@a3fbb7c-dirty`.
+  committed to git. For v0.7.1 the core embeds
+  `0.8.2-git+6@cb3716d-dirty` (EasyRPG Player 0.8.2 "Haste").
 - **[liblcf](https://github.com/EasyRPG/liblcf)** — RPG Maker data library
   linked into the core above, GPL-3.0.
 - **libretro wrapper** — <https://github.com/libretro/easyrpg-libretro>
