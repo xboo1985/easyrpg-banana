@@ -25,6 +25,10 @@ Verified before shipping: ELF AArch64; `DT_NEEDED` unchanged from the previous c
 
 The ownership ledger previously copied the core only when `retroarch/cores/easyrpg_libretro.so` was absent, so upgrades with an unchanged core hash worked, but a core version bump would leave the old binary installed. v0.7.1 upgrades the core only when it is recorded in `/data/banana/.easyrpg-owned.json` and its digest still matches the record (installer-owned and unmodified), or when a legacy install has no ledger but the core's SHA-256 matches the exact core binary shipped by earlier releases. In both cases the ledger is updated to the new digest. User-replaced cores and other pre-existing cores are never overwritten; cover protection is unchanged.
 
+### Verification
+
+Ubuntu/BananaOS VM regression before release: `packaging/check.sh` 8/8, full install/uninstall/upgrade-ledger suite 88/88, dual-panel SDL scaling (640x480 + 1024x768) 25/25, and BananaOS QEMU guest checks 16/16 on both 640x480 (RG DS) and 1024x768 (RG DS Plus), including real squashfs game load and clean quit with the 0.8.2 core.
+
 ### Upgrade
 
 Extract over the existing install and run `sh /data/store/apps/easyrpg/install.sh` (or let the Store run `post_install`). The new core replaces `easyrpg_libretro.so` and the ownership ledger is refreshed; games, saves, caches, UI language and settings are preserved.
@@ -59,6 +63,10 @@ Download `EasyRPG-v0.7.1-BananaOS-aarch64.zip` (manual install) or `EasyRPG-0.7.
 ### 安装器修复（`src/bin/owned-files.py`）
 
 归属台账此前只在 `retroarch/cores/easyrpg_libretro.so` 不存在时复制核心：核心哈希不变时的升级没问题，但核心版本升级会留下旧二进制。v0.7.1 仅当核心已在 `/data/banana/.easyrpg-owned.json` 登记且哈希与记录一致（本安装器创建且未被改动），或无台账但核心 SHA-256 精确匹配历次发布过的旧核心时，才升级替换并写入新哈希；用户自行替换或其他来源的核心绝不覆盖，封面保护规则不变。
+
+### 发布前验证
+
+Ubuntu / BananaOS 虚拟机完整回归：`packaging/check.sh` 8/8、安装/卸载/核心升级台账 88/88、双面板 SDL 缩放（640×480 与 1024×768）25/25，以及 QEMU 客体在 640×480（RG DS）和 1024×768（RG DS Plus）下各 16/16，包含真实 squashfs 游戏加载与 0.8.2 核心正常退出。
 
 ### 升级方式
 
