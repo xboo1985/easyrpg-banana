@@ -72,17 +72,29 @@ def install(data, app):
     owned = read_ledger(data) or {}
     added = False
 
-    # 1) Core: create only when absent, then record its digest.
+    # 1) Core: create when absent; on upgrade replace only a core we own and
+    #    that is still unmodified (digest matches the ledger). A pre-existing
+    #    core with no ledger entry or replaced by the user is never touched.
     src = app / "runtime/easyrpg_libretro.so"
     dst = data / CORE_REL
-    if src.is_file() and not dst.exists():
-        try:
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            owned.setdefault(CORE_REL, digest(dst))
-            added = True
-        except OSError:
-            pass
+    if src.is_file():
+        src_digest = digest(src)
+        if not dst.exists():
+            try:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                owned[CORE_REL] = src_digest
+                added = True
+            except OSError:
+                pass
+        elif CORE_REL in owned:
+            try:
+                if digest(dst) == owned[CORE_REL] and owned[CORE_REL] != src_digest:
+                    shutil.copy2(src, dst)
+                    owned[CORE_REL] = src_digest
+                    added = True
+            except OSError:
+                pass
 
     # 2) Covers: same rule as install.sh (only for games actually present),
     #    never overwrite an existing cover, record each newly created one.

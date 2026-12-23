@@ -21,6 +21,10 @@ Core update release. The bundled aarch64 libretro core is upgraded from `0.8.1.1
 
 Verified before shipping: ELF AArch64; `DT_NEEDED` unchanged from the previous core (`libm`, `libstdc++`, `libgcc_s`, `libc`, `ld-linux-aarch64`; no new runtime library such as harfbuzz is required); highest GLIBC symbol version `GLIBC_2.38`, which is satisfied by BananaOS 0.8.1 (Buildroot glibc 2.41), and `ldd` on the handheld resolves every dependency.
 
+### Installer fix (`src/bin/owned-files.py`)
+
+The ownership ledger previously copied the core only when `retroarch/cores/easyrpg_libretro.so` was absent, so upgrades with an unchanged core hash worked, but a core version bump would leave the old binary installed. v0.7.1 upgrades the core only when it is recorded in `/data/banana/.easyrpg-owned.json` and its digest still matches the record (i.e. installer-owned and unmodified), then updates the ledger to the new digest. Pre-existing cores without a ledger entry and user-replaced cores are never overwritten; cover protection is unchanged.
+
 ### Upgrade
 
 Extract over the existing install and run `sh /data/store/apps/easyrpg/install.sh` (or let the Store run `post_install`). The new core replaces `easyrpg_libretro.so` and the ownership ledger is refreshed; games, saves, caches, UI language and settings are preserved.
@@ -51,6 +55,10 @@ Download `EasyRPG-v0.7.1-BananaOS-aarch64.zip` (manual install) or `EasyRPG-0.7.
 | 来源 | `https://buildbot.libretro.com/nightly/linux/aarch64/latest/easyrpg_libretro.so.zip` |
 
 发布前已核验：ELF 为 AArch64；动态依赖与旧核心完全一致（`libm` / `libstdc++` / `libgcc_s` / `libc` / `ld-linux-aarch64`，不需要 harfbuzz 等新运行库）；最高 GLIBC 符号版本 `GLIBC_2.38`，低于 BananaOS 0.8.1 的 Buildroot glibc 2.41，掌机 `ldd` 全部解析成功。
+
+### 安装器修复（`src/bin/owned-files.py`）
+
+归属台账此前只在 `retroarch/cores/easyrpg_libretro.so` 不存在时复制核心：核心哈希不变时的升级没问题，但核心版本升级会留下旧二进制。v0.7.1 仅当核心已在 `/data/banana/.easyrpg-owned.json` 登记且哈希与记录一致（即本安装器创建且未被改动）时才升级替换，并把台账更新为新哈希；未登记或用户自行替换的核心绝不覆盖，封面保护规则不变。
 
 ### 升级方式
 
