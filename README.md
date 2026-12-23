@@ -15,10 +15,10 @@
 
 > **Unofficial.** EasyRPG for BananaOS is an unofficial app for BananaOS. It is not made, endorsed or supported by the BananaOS developers, and is not affiliated with them. Support and bug reports go to this project's own [issue tracker](https://github.com/xboo1985/easyrpg-banana/issues), not to the BananaOS project.
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.6.11"><strong>v0.6.11 · Pre-release</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.7.0"><strong>v0.7.0 · Pre-release</strong></a> · BananaOS 0.7.0 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.11/EasyRPG-v0.6.11-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.7.0/EasyRPG-v0.7.0-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 7.2 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
 ## Screenshots
@@ -62,7 +62,7 @@ Both devices use the same ZIP, with identical install and uninstall steps.
 
 On **RG DS / RG DS Plus** (BananaOS 0.7.0 or 0.8.x):
 
-1. Download the [v0.6.11 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.6.11/EasyRPG-v0.6.11-BananaOS-aarch64.zip).
+1. Download the [v0.7.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.7.0/EasyRPG-v0.7.0-BananaOS-aarch64.zip).
 2. Extract it into the **`/data/store` folder** of the first card. The ZIP root holds `apps/` and `tiles/` directly — no `store/` wrapper and no `roms/ports/` entries.
 3. Open the **EasyRPG** tile once — `launch.sh` registers the app on first start. You can also run `sh /data/store/apps/easyrpg/install.sh` manually.
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
@@ -74,7 +74,7 @@ Controls in the picker: D-pad select, **A** launch, **Y** settings, **double-tap
 ```sh
 # from this repo: build the install ZIP (needs the aarch64 core next to packaging/)
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.6.11-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.7.0-BananaOS-aarch64.zip
 ```
 
 No handheld? See [Testing without a device](docs/NO-HARDWARE-TESTING.md) for the static checks, QEMU boot test and what genuinely needs real hardware.
