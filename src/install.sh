@@ -66,9 +66,14 @@ mv -f "$SETCONF.easyrpgtmp" "$SETCONF"
 # .cn-easyrpg marker is cleared because the Store now owns the install.
 "$PY" "$D/bin/owned-files.py" install "$DATA" "$D"
 
-# Shelf icon: keep banana-ui's built-in default icon for the EasyRPG system
-# (do not switch themes or add icons.easyrpg). Game boxart inside the shelf
+# Shelf icon: keep banana-ui's built-in default icon for the EasyRPG system.
+# Older releases mapped icons.easyrpg inside the active user theme, so upgrades
+# kept showing the old custom icon. Remove that leftover mapping idempotently
+# (never touches other apps' mappings or /usr). Game boxart inside the shelf
 # is handled separately in roms/easyrpg/media/box.
+if [ -f "$D/bin/shelf-icon.py" ]; then
+    "$PY" "$D/bin/shelf-icon.py" uninstall >/dev/null 2>&1 || true
+fi
 
 # Ask the running frontend to rebuild its merged system list.
 if [ -f /run/banana/systems.conf ] && [ -x /usr/libexec/banana/systems-merge ]; then
