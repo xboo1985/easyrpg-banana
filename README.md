@@ -31,6 +31,14 @@ v0.8.0 APPDSUI dual-screen picker — real 640×480 panel frames rendered on RG 
 
 The top screen shows a PocketMZ-inspired 3-column grid of scraped game icons, filter chips, page dots and the `EASYRPG v0.8.0` badge; the bottom screen shows the selected game's title, author/source, Chinese synopsis panel and a compact A/Y/X/B key bar. The offline database (`assets/gameinfo.json`) covers 114 RPG Maker 2000/2003 titles with 114 unified icons and 114 system shelf boxart images.
 
+In-game dual screen on RG DS Plus (upper panel 1024×768 gameplay, lower panel native RPG Maker menu):
+
+| In-game · dialogue + X menu | In-game · map + status menu |
+|:---:|:---:|
+| ![In-game dialogue and native menu](assets/screenshots/03-gameplay-dialog-v080.png) | ![In-game map and status menu](assets/screenshots/04-gameplay-status-v080.png) |
+
+During gameplay **B / Y** stay on the upper screen; pressing **X** freezes the upper screen and pushes EasyRPG's native `Scene_Menu` onto the lower screen, where **B** steps back through submenus and resumes the upper screen.
+
 ## What this is
 
 EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.2). This repository is a BananaOS store app built around it for the RG DS / RG DS Plus:

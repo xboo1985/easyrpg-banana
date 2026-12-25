@@ -31,6 +31,14 @@ v0.8.0 APPDSUI 双屏选择器，RG DS Plus 真机 640×480 面板帧（已安�
 
 上屏是参考 PocketMZ 的 3 列搜刮游戏图标网格、筛选 chip、页码点与 `EASYRPG v0.8.0` 版本号；下屏显示当前游戏标题、作者/来源、中文简介面板与紧凑的 A/Y/X/B 按键条。离线资料库 `assets/gameinfo.json` 收录 114 款 RPG Maker 2000/2003 游戏，配 114 张统一图标与 114 张系统货架封面。
 
+游戏内双屏实机画面（RG DS Plus，上下屏 1024×768）：
+
+| 游戏内 · 对话 + X 菜单 | 游戏内 · 地图 + 状态菜单 |
+|:---:|:---:|
+| ![游戏内对话与原生菜单](assets/screenshots/03-gameplay-dialog-v080.png) | ![游戏内地图与状态菜单](assets/screenshots/04-gameplay-status-v080.png) |
+
+游玩时按 **B / Y** 留在上屏；只有按 **X** 时上屏暂停并把 EasyRPG 原生 `Scene_Menu` 压入下屏，下屏按 **B** 逐级返回并恢复上屏操作。
+
 ## 这是什么
 
 EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.2）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：
