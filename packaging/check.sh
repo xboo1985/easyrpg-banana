@@ -15,17 +15,20 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          packaging/build-package.sh packaging/core-info.txt packaging/EasyRPG.sh \
          packaging/gen-gbk-table.py packaging/install-package.sh packaging/update-badge.sh \
          src/easyrpg-picker.py src/easyrpg-menu.py src/langpick.py src/banana_ui.py \
+         src/banana_appds.py src/gameinfo.py src/bin/easyrpg-app-bridge \
+         src/assets/gameinfo.json \
          src/launch.sh src/launch-game.sh \
          src/install.sh src/uninstall.sh \
          src/bin/panel-switcher.sh src/bin/merge-systems.py \
          src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
-         src/bin/owned-files.py packaging/store-remove.sh \
+         src/bin/owned-files.py src/bin/easyrpg-ds-bridge packaging/store-remove.sh \
          src/assets/gbk_table.bin src/assets/icon.png \
          src/assets/fonts/PixelifySans-Regular.ttf src/assets/fonts/PixelifySans-Medium.ttf \
          src/assets/fonts/OFL.txt \
          packaging/covers/manifest.txt; do
     [ -f "$f" ] || bad "missing file: $f"
 done
+[ -d packaging/ds-libs ] && [ "$(ls -1 packaging/ds-libs/*.so* 2>/dev/null | wc -l)" -ge 24 ] || bad "packaging/ds-libs runtime libraries missing (need >= 24)"
 # Every cover in the manifest must exist as a PNG in packaging/covers.
 python3 -I - "$ROOT" <<'PY' || bad "cover manifest/png mismatch"
 import os, sys
@@ -67,7 +70,8 @@ fi
 
 note "== 4. Python sources compile =="
 python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
-    src/easyrpg-menu.py src/langpick.py src/banana_ui.py src/bin/merge-systems.py \
+    src/easyrpg-menu.py src/langpick.py src/banana_ui.py src/banana_appds.py \
+    src/gameinfo.py src/bin/merge-systems.py \
     src/bin/auto-cover.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
     src/bin/owned-files.py || bad "python compile failed"
 note "  compiled OK"
@@ -107,6 +111,11 @@ want = {
     'apps/easyrpg/bin/shelf-icon.py': None,
     'apps/easyrpg/bin/unpack-zip.py': None,
     'apps/easyrpg/bin/owned-files.py': None,
+    'apps/easyrpg/bin/easyrpg-ds-bridge': None,
+    'apps/easyrpg/bin/easyrpg-app-bridge': None,
+    'apps/easyrpg/banana_appds.py': None,
+    'apps/easyrpg/gameinfo.py': None,
+    'apps/easyrpg/assets/gameinfo.json': None,
     'apps/easyrpg/covers/manifest.txt': None,
     'apps/easyrpg/assets/gbk_table.bin': None,
     'apps/easyrpg/assets/LICENSE': None,
@@ -138,7 +147,20 @@ if len(covers) < 1 or not manifest:
     print('FAIL: covers missing from ZIP (%d png, %d manifest)' % (len(covers), len(manifest)), file=sys.stderr)
     ok = False
 else:
+    libs = [n for n in names if n.startswith('apps/easyrpg/runtime/lib/') and '.so.' in n]
+    if len(libs) < 24:
+        print('FAIL: bundled runtime libs missing (%d)' % len(libs), file=sys.stderr)
+        ok = False
+    else:
+        print('  ZIP runtime libs: %d SONAME files' % len(libs))
     print('  ZIP covers: %d images + manifest' % len(covers))
+icons = [n for n in names if n.startswith('apps/easyrpg/assets/gameicons/') and n.endswith('.png')]
+boxes = [n for n in names if n.startswith('apps/easyrpg/assets/shelfboxes/') and n.endswith('.png')]
+if len(icons) < 100 or len(boxes) < 100:
+    print('FAIL: offline game database icons/boxart missing (%d icons, %d boxart)' % (len(icons), len(boxes)), file=sys.stderr)
+    ok = False
+else:
+    print('  ZIP game database: %d icons + %d shelf boxart' % (len(icons), len(boxes)))
 if ok:
     print('  ZIP contents OK (%d entries)' % len(names))
 sys.exit(0 if ok else 1)

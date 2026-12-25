@@ -1,41 +1,67 @@
 # Pinned libretro core used by the EasyRPG for BananaOS install ZIP.
 #
 # The core is NOT committed to git (see .gitignore). It is distributed only as
-# part of the Release install ZIP. To rebuild, download the same nightly build
-# from the libretro buildbot and place it here:
+# part of the Release install ZIP. Unlike v0.7.1 and earlier, the v0.8.0 core
+# is built locally from EasyRPG/Player 0.8.2 with the BananaOS dual-screen
+# patch (see packaging/ds-libs/ for the bundled aarch64 runtime libraries).
 #
 #   Local path expected by packaging/build-package.sh:
 #     packaging/easyrpg_libretro.so   (or pass its path as $1, or set $EASYRPG_CORE)
+#   Runtime libraries bundled from packaging/ds-libs/ into
+#     apps/easyrpg/runtime/lib/ -> installed to /data/retroarch/lib/
 #
-# Download (libretro buildbot, aarch64 nightly):
-#   https://buildbot.libretro.com/nightly/linux/aarch64/latest/easyrpg_libretro.so.zip
-#   (extract easyrpg_libretro.so from the zip)
-#
-# The buildbot "latest" directory is a moving target, so this file pins the
-# exact build that was shipped in the v0.7.1 install ZIP. The .so embeds its
-# upstream version string, which we verified by extracting strings from the
-# binary (see below).
-#
-# --- Pinned build (shipped in v0.7.1) ---
+# --- Pinned build (shipped in v0.8.0) ---
 # Upstream version string embedded in the binary:
-#   0.8.2-git+6@cb3716d-dirty (EasyRPG Player 0.8.2 "Haste")
-# Build timestamp: 2026-12-23 10:03:34 GMT
-# File size: 15784104 bytes
-# MD5 (verified against the shipped file's known digest):
-#   3f65ac0bef3b432e4ac21ea63b331ba8
+#   0.8.2 (EasyRPG Player 0.8.2 "Haste")
+# Upstream commit: 4982236 (Merge pull request #3746 from Ghabry/release/0.8.2)
+# Local build tree: /home/ubuntu/easyrpg-ds-probe (build-ds-aarch64)
+# Dual-screen channel: /dev/shm/easyrpg-menu (BANANA_DUALSCREEN=1)
+# Audio decoders: MP3 (libmpg123), Ogg Vorbis (libvorbis), Opus (opusfile),
+#   WAV (built-in dr_wav + libsndfile), MIDI (native + built-in FmMidi)
+# File size: 12887136 bytes
+# MD5:
+#   0cf0cba9d4d39421815f1a0ed4b01fd2
 # SHA256:
-#   d80987d204a67eb7a6893663451412e57168eeb430a8b54cb85afc5f081b6215
-# ELF: AArch64, DT_NEEDED = libm/libstdc++/libgcc_s/libc/ld-linux-aarch64
-# (no new runtime library required; verified on BananaOS 0.8.1 / glibc 2.41)
+#   1872df267ad435293e06631c8aacad9a79b14dc8fae493d98470157d49609c94
+# ELF: AArch64, dynamically linked against the 24 SONAME libraries listed below
+#   plus system libm/libstdc++/libgcc_s/libc/ld-linux-aarch64.
 # Source upstream repositories:
 #   https://github.com/EasyRPG/Player   (Player 0.8.2 "Haste", GPL-3.0)
 #   https://github.com/EasyRPG/liblcf   (liblcf, GPL-3.0)
 #   libretro wrapper: https://github.com/libretro/easyrpg-libretro
 #
-# To update the core: replace packaging/easyrpg_libretro.so, extract the new
-# embedded version string, update the hashes/size above, and bump VERSION.
-# build-package.sh verifies the core against the MD5 below and refuses to
-# build with an unexpected core unless CORE_SKIP_CHECK=1 is set.
-CORE_MD5=3f65ac0bef3b432e4ac21ea63b331ba8
-CORE_SHA256=d80987d204a67eb7a6893663451412e57168eeb430a8b54cb85afc5f081b6215
-CORE_UPSTREAM_VERSION=0.8.2-git+6@cb3716d-dirty
+# --- Bundled aarch64 runtime libraries (packaging/ds-libs/) ---
+# Collected recursively from Ubuntu 22.04 aarch64 multiarch packages; each file
+# is named by its ELF SONAME so no symlink support is required on the sdcard.
+#   libFLAC.so.8           7e9743bd6a8dc90f8fa033e9cccbd218280beb0e0b30baa59212301929cf877c
+#   libbrotlicommon.so.1  a36835a55afc2e6af432fc2237930cfb9e949029d8d8d6c0d3d4a8becd057904
+#   libbrotlidec.so.1     4465b9ae130d075e7a592056f20ba7bf8f93e6bbb20b68f1da3c45244032a7be
+#   libexpat.so.1         d4c0f4dc6b17071b360bebf2bcabafb8dc9bd503f1ab165f8c6fbfec62e9159b
+#   libfmt.so.8           4c3a584064dea1b0b56c902235d5a9f16a601f960cee0b5c38ba8357dcd05d37
+#   libfreetype.so.6      f03196eee23e71f5a4b45e4f1881c89aa28fbaeaeb8de19185703ad05e54098f
+#   libglib-2.0.so.0      f17f91dbf0ce4f504f995094353faf3db701cb776d358d3fab5760b466cbdce2
+#   libgraphite2.so.3     970b3bcc8acdf5fa3643d31be6d42f02acb6c22161bac0859079e094d00beb0b
+#   libharfbuzz.so.0      d8d684c0db0225e85970f058d8735b52fcae0431edff399a3511973d33e3c3a5
+#   libicudata.so.70      89cc3c28aa4b12f9c39fb993a8c6617e6d761526d6bf667dc508ad20cb3e0f7b
+#   libicui18n.so.70      c95fe893bfe86e1836165db4ffaf5f388c48fa8ca1951e21d1a3d207702eb663
+#   libicuuc.so.70        7a0b28524b7562730a45c0b0ce4f3d7abfd9b336118af3743211e9ad90f547e4
+#   libmpg123.so.0        d5bfda57765e57d379a691cc7a1b5bddb0586d0e1a9ebde0e2e1b746b00cd807
+#   libogg.so.0           9fd67c9e20376f8789c94803e268e79f193bdd9e32d3f80b391f717085e1e4b1
+#   libopus.so.0          411d7d9e17e94a735f3610a68c02c94cf0587fe3c2d5b9e1503a1aba61808646
+#   libopusfile.so.0      5f4c97be2188a0b9a16edabf5278e4cf14db3db17a13339015258bb9f25fead3
+#   libpcre.so.3          9a4b0deca0fb8cd72fc2b60d6d711381449b4657c65f3d31bba046ac158cbde7
+#   libpixman-1.so.0      e409a9c1114f416446b02d3b6f2091cf2591bbbab81bd02e5be7df1f19e75a4f
+#   libpng16.so.16        187124a7f617402e50462e6b72e97f02e42f8f24f209ee8183ee7c33b66b5584
+#   libsndfile.so.1       1339fd37b06606b5f0a7de353affdce670a64416cb8496590644ae2dfcbbd1fd
+#   libvorbis.so.0        30b2626064d1c8adb4041a9cbd0bbbc0d90a4ff84397604ea7946054e7f963e7
+#   libvorbisenc.so.2     168c9ed94c1b52af1e61cb21cfa1df61f54b3afed7585434a54e03ffce2b9f01
+#   libvorbisfile.so.3    308608cfc71dee5b088ffed9954d9894f203da852ca35ca2620698e55a6fe489
+#   libz.so.1             8cd4dd1e893bc67102bbe7d2f0e895a98dd142857228c70bef7878a55eb58bb6
+#
+# To update the core: replace packaging/easyrpg_libretro.so and packaging/ds-libs/,
+# update the hashes/size above, and bump VERSION. build-package.sh verifies the
+# core against the MD5 below and refuses to build with an unexpected core unless
+# CORE_SKIP_CHECK=1 is set.
+CORE_MD5=7dfa2025328512e9f16de370d208787f
+CORE_SHA256=cd4e109f4aa61655d0a57d132e1e14d543bd03df4ba3e00d8adca4a3b6626d8a
+CORE_UPSTREAM_VERSION=0.8.2

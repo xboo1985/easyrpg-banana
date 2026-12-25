@@ -15,10 +15,10 @@
 
 > **Unofficial.** EasyRPG for BananaOS is an unofficial app for BananaOS. It is not made, endorsed or supported by the BananaOS developers, and is not affiliated with them. Support and bug reports go to this project's own [issue tracker](https://github.com/xboo1985/easyrpg-banana/issues), not to the BananaOS project.
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.7.1"><strong>v0.7.1 · Pre-release</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.8.0"><strong>v0.8.0 · Pre-release</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.7.1/EasyRPG-v0.7.1-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 7.7 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 20.9 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
 ## Screenshots
@@ -45,7 +45,8 @@ EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the 
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/assets/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
-- **Core from the libretro buildbot** — `easyrpg_libretro.so` for aarch64, installed to `/data/retroarch/cores/` by `install.sh`; directly launched by `launch-game.sh` (RetroArch with pinned gl/alsa/udev drivers), so the shelf does not depend on a `core.easyrpg` setting. The pinned build, its source and expected hash are recorded in `packaging/core-info.txt`.
+- **Dual-screen in-game menu (v0.8.0)** — on a BananaOS image with the dual-screen `banana-ui` patch, the upper screen runs the game while the lower screen permanently displays the real RPG Maker menu (the X menu), touch-operable, with native two-step quit confirmation and battle information on the lower display. No system decoration is drawn over the lower screen; on unpatched frontends the core falls back to single-screen gameplay.
+- **Core + bundled runtime libraries** — locally built `easyrpg_libretro.so` for aarch64 from EasyRPG Player 0.8.2 with the dual-screen patch, installed to `/data/retroarch/cores/` together with 15 SONAME libraries in `/data/retroarch/lib/` by `install.sh`; directly launched by `launch-game.sh` (RetroArch with pinned gl/alsa/udev drivers, `LD_LIBRARY_PATH` and `BANANA_DUALSCREEN` exported), so the shelf does not depend on a `core.easyrpg` setting. The pinned build, runtime library hashes and expected core hash are recorded in `packaging/core-info.txt`.
 - **Native shelf + clean uninstall** — `install.sh` idempotently registers `[easyrpg]` with `perf = powersave` (battery-first) and `core.easyrpg`, backing up the original config once. `uninstall.sh` restores the config/theme and performs a complete removal of the core, tile and app files, while your games and saves are kept. The ZIP contains no `roms/ports` shortcuts — there are no Ports install/uninstall entries to run. To reinstall after a full uninstall, extract the ZIP again.
 - **Game cover art** — one cover per game is shipped in `packaging/covers/` and installed to `roms/easyrpg/media/box/<game name>.png`, which is where the native shelf (banana-ui) reads box art. Covers use each game's own title screen when it has one, otherwise a text card with the game's name. Install only adds a cover when its game is present and never overwrites one you already have; uninstall removes only the covers it added.
 
@@ -62,7 +63,7 @@ Both devices use the same ZIP, with identical install and uninstall steps.
 
 On **RG DS / RG DS Plus** (BananaOS 0.7.1 or 0.8.x):
 
-1. Download the [v0.7.1 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.7.1/EasyRPG-v0.7.1-BananaOS-aarch64.zip).
+1. Download the [v0.8.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip).
 2. Extract it into the **`/data/store` folder** of the first card. The ZIP root holds `apps/` and `tiles/` directly — no `store/` wrapper and no `roms/ports/` entries.
 3. Open the **EasyRPG** tile once — `launch.sh` registers the app on first start. You can also run `sh /data/store/apps/easyrpg/install.sh` manually.
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
@@ -74,7 +75,7 @@ Controls in the picker: D-pad select, **A** launch, **Y** settings, **double-tap
 ```sh
 # from this repo: build the install ZIP (needs the aarch64 core next to packaging/)
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.7.1-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.8.0-BananaOS-aarch64.zip
 ```
 
 No handheld? See [Testing without a device](docs/NO-HARDWARE-TESTING.md) for the static checks, QEMU boot test and what genuinely needs real hardware.

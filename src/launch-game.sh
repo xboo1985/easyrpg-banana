@@ -161,6 +161,49 @@ if [ ! -s "$CORE" ] || [ ! -r "$CORE" ] || [ ! -f "$CFG" ]; then
 fi
 
 export HOME=/data/retroarch XDG_CONFIG_HOME=/data/retroarch
+# v0.8.0 双屏核心为动态链接，运行库由安装器放在 /data/retroarch/lib（受 SHA-256
+# 归属台账保护）；显式导出库路径，确保 RetroArch 在任意入口（商店游戏面板、
+# 系统原生货架）都能加载核心。
+# BANANA_DUALSCREEN=1 启用 /dev/shm/easyrpg-menu：核心把 RPG Maker 菜单/战斗信息
+# 发布到该共享内存，并从中读取触摸坐标。
+export LD_LIBRARY_PATH="/data/retroarch/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export BANANA_DUALSCREEN=1
+
+# 纯 app 双屏桥接（参考 PocketMZ：不修改系统前端、不刷系统分区）：
+# bin/easyrpg-ds-bridge 在游戏启动时取得 DRM master，独占管理两块屏：
+# 上屏 DSI-2 绘制 /dev/shm/easyrpg-top 的游戏帧，下屏 DSI-1 绘制
+# /dev/shm/easyrpg-menu 的 RPG Maker 菜单帧，并直读 GT911 触摸写回 SHM。
+# RetroArch 配 video_driver="null" 只跑核心与音频，不再访问 DRM/GBM，
+# 避免两个进程同时操作 card0 导致二级菜单打开时崩溃（这就是此前按 B
+# 「游戏退出」的真正原因）。若系统前端已主动提供 lease（打了双屏补丁的
+# banana-ui），直接沿用，不重复抢 master。
+BRIDGE=$D/bin/easyrpg-ds-bridge
+LEASE_SHIM=/usr/lib/banana/banana-leaseshim.so
+LEASE_MONITOR=""
+if [ -n "${BANANA_DRM_LEASE_FD:-}" ] && [ -f "$LEASE_SHIM" ]; then
+    export LD_PRELOAD="${LD_PRELOAD:+$LD_PRELOAD }$LEASE_SHIM"
+    LEASE_MONITOR=1
+elif [ -x "$BRIDGE" ]; then
+    LEASE_MONITOR=1
+    BRIDGE_MODE=1
+    # 清掉系统级单屏熄屏标记并点亮两屏背光（同 PocketMZ 的做法），
+    # 保证下屏菜单全程可见，退出后由系统前端接管恢复。
+    rm -f /run/banana/panel-off 2>/dev/null
+    _ds_bl_path() {
+        _ph=$(od -An -tx1 "/proc/device-tree/dsi@$1/panel@0/backlight" 2>/dev/null | tr -d ' \n')
+        [ -n "$_ph" ] || return 0
+        for _b in /proc/device-tree/backlight*; do
+            [ "$(od -An -tx1 "$_b/phandle" 2>/dev/null | tr -d ' \n')" = "$_ph" ] && {
+                printf '/sys/class/backlight/%s/bl_power\n' "${_b##*/}"; return 0;
+            }
+        done
+    }
+    for _dsi in fe060000 fe070000; do
+        _bl=$(_ds_bl_path "$_dsi")
+        [ -n "$_bl" ] && [ -w "$_bl" ] && echo 0 > "$_bl" 2>/dev/null
+    done
+fi
+
 FIFO=/tmp/easyrpg-retroarch.cmd
 # 0.8.0 的系统主配置把 quit_on_close_content 设回 "0"，而且新增了
 # /data/retroarch/config/<core>/ 按核心配置目录；用 --appendconfig 临时覆盖
@@ -170,9 +213,9 @@ FIFO=/tmp/easyrpg-retroarch.cmd
 # 优先级最高、确定生效，且不改动系统主配置本身。
 DRV=/data/roms/easyrpg/.easyrpg-ra.cfg
 FONT=/usr/share/banana/rnds/fonts/fusion-pixel-12px-proportional-zh_hans.ttf
-python3 - "$CFG" "$DRV" "$FONT" <<'PYEOF' 2>/dev/null || DRV=""
+python3 - "$CFG" "$DRV" "$FONT" "$LEASE_MONITOR" "${BRIDGE_MODE:-0}" <<'PYEOF' 2>/dev/null || DRV=""
 import sys, re
-src, dst, font = sys.argv[1], sys.argv[2], sys.argv[3]
+src, dst, font, lease_mon, bridge_mode = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 try:
     lines = open(src, encoding="utf-8", errors="replace").read().splitlines()
 except Exception:
@@ -182,10 +225,20 @@ want = {
     "config_save_on_exit": '"false"',
     "stdin_cmd_enable": '"true"',
     "menu_show_load_content": '"false"',
-    "video_driver": '"gl"',
+    # App bridge owns both panels: RetroArch must not touch DRM/GBM at all.
+    "video_driver": '"null"' if bridge_mode == "1" else '"gl"',
     "audio_driver": '"alsa"',
     "input_driver": '"udev"',
 }
+# 有租借时 lease 内只有上屏一个连接器（monitor 1）；无租借时 card0 的
+# monitor 2 = 上屏 DSI-2、monitor 1 = 下屏 DSI-1，保底固定上屏。
+want["video_monitor_index"] = '"1"' if lease_mon == "1" else '"2"'
+# 按 RG DS (640x480) / RG DS Plus (1024x768) 的实际面板分辨率铺满显示，
+# 与下屏 SHM 菜单的铺满缩放保持一致；关闭平滑以保持 320x240 点阵清晰。
+want["aspect_ratio_index"] = '"0"'
+want["video_scale_integer"] = '"false"'
+want["video_smooth"] = '"false"'
+want["video_aspect_ratio"] = '"1.333300"'
 if font:
     want["ozone_font"] = '"%s"' % font
     want["video_font_path"] = '"%s"' % font
@@ -209,21 +262,36 @@ while :; do
     # 日志写到 /data（SFTP 可读），便于核对加载/卸载信号；守护也从这里读。
     RA_LOG=/data/roms/easyrpg/.easyrpg-retroarch.log
     : > "$RA_LOG" 2>/dev/null || RA_LOG=/dev/null
-    rm -f "$FIFO" 2>/dev/null
-    if ! mkfifo -m 600 "$FIFO" 2>/dev/null; then
-        echo "launch-game: cannot create FIFO $FIFO, refusing to start without quit channel" >&2
-        exit 1
+    # 游戏面板模式下 banana-ui 已提供命令管道，RetroArch 直接接它；
+    # 否则自建 FIFO，保证 stdin 不会读到 EOF。
+    if [ -n "${BANANA_RA_CMD:-}" ] && [ -p "$BANANA_RA_CMD" ]; then
+        RA_STDIN="$BANANA_RA_CMD"
+        FIFO=""
+    else
+        RA_STDIN="$FIFO"
+        rm -f "$FIFO" 2>/dev/null
+        if ! mkfifo -m 600 "$FIFO" 2>/dev/null; then
+            echo "launch-game: cannot create FIFO $FIFO, refusing to start without quit channel" >&2
+            exit 1
+        fi
+        exec 3<>"$FIFO"
     fi
-    exec 3<>"$FIFO"
     # DRV 是从主配置派生出的完整 cfg（关键键已改），直接用 --config 传入。
     # 失败才回退到主配置，保证任何情况下都能起游戏。
-    if [ -n "$DRV" ]; then
-        setsid /usr/bin/retroarch --config "$DRV" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
+    # 纯 app 桥接模式：优先由 bin/easyrpg-ds-bridge 拉起 RetroArch；
+    # 桥接不可用时直接启动（无下屏菜单，游戏仍保底在上屏）。
+    set -- --config "${DRV:-$CFG}" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME"
+    USE_BRIDGE=0
+    if [ -z "${BANANA_DRM_LEASE_FD:-}" ] && [ -x "$BRIDGE" ]; then
+        USE_BRIDGE=1
+    fi
+    if [ "$USE_BRIDGE" = 1 ]; then
+        setsid "$BRIDGE" /usr/bin/retroarch "$@" < "$RA_STDIN" &
     else
-        setsid /usr/bin/retroarch --config "$CFG" --verbose --log-file "$RA_LOG" -L "$CORE" "$GAME" < "$FIFO" &
+        setsid /usr/bin/retroarch "$@" < "$RA_STDIN" &
     fi
     GPID=$!
-    sh "$D/bin/panel-switcher.sh" "$GPID" "$RESTART_MARKER" "$FIFO" "$RA_LOG" >/dev/null 2>&1 &
+    sh "$D/bin/panel-switcher.sh" "$GPID" "$RESTART_MARKER" "${FIFO:-/dev/null}" "$RA_LOG" >/dev/null 2>&1 &
     SPID=$!
     trap 'kill -TERM $SPID $GPID 2>/dev/null; wait $GPID 2>/dev/null; exit 0' TERM INT HUP
     wait $GPID
@@ -231,7 +299,8 @@ while :; do
     kill $SPID 2>/dev/null
     wait $SPID 2>/dev/null
     trap - TERM INT HUP
-    exec 3>&- 2>/dev/null; rm -f "$FIFO" 2>/dev/null
+    exec 3>&- 2>/dev/null
+    [ -n "$FIFO" ] && rm -f "$FIFO" 2>/dev/null
     if [ -f "$RESTART_MARKER" ]; then
         rm -f "$RESTART_MARKER" 2>/dev/null
         continue

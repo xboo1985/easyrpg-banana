@@ -42,9 +42,10 @@ or drop .zip / .squashfs packs here. Open the EasyRPG app to play.
 EOF
 done
 
-# The core and generated covers are installed by bin/owned-files.py, which
-# records the digest of each file it actually creates so uninstall only removes
-# files we own and that the user has not replaced.
+# The core, its aarch64 runtime libraries (/data/retroarch/lib/) and generated
+# covers are installed by bin/owned-files.py, which records the digest of each
+# file it actually creates so uninstall only removes files we own and that the
+# user has not replaced.
 
 # Keep one pristine copy of the user's file before our first modification.
 touch "$SYS"
@@ -65,13 +66,9 @@ mv -f "$SETCONF.easyrpgtmp" "$SETCONF"
 # .cn-easyrpg marker is cleared because the Store now owns the install.
 "$PY" "$D/bin/owned-files.py" install "$DATA" "$D"
 
-# Shelf icon: banana-ui maps system icons from the active theme's json. Built-in
-# dark/light have no json, so shelf-icon.py creates a minimal user theme that
-# keeps the same look and adds our icon, remembering the previous theme so the
-# uninstaller can restore it. Custom themes just get the icon mapping added.
-if [ -f "$D/bin/shelf-icon.py" ]; then
-    "$PY" "$D/bin/shelf-icon.py" install "$SETCONF" || true
-fi
+# Shelf icon: keep banana-ui's built-in default icon for the EasyRPG system
+# (do not switch themes or add icons.easyrpg). Game boxart inside the shelf
+# is handled separately in roms/easyrpg/media/box.
 
 # Ask the running frontend to rebuild its merged system list.
 if [ -f /run/banana/systems.conf ] && [ -x /usr/libexec/banana/systems-merge ]; then

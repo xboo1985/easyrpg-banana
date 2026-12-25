@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Ownership ledger for files EasyRPG installs outside its own app folder.
 
-The core (retroarch/cores/easyrpg_libretro.so) and generated game covers
+The core (retroarch/cores/easyrpg_libretro.so), its aarch64 runtime libraries
+(retroarch/lib/*.so*), and generated game covers
 (roms/easyrpg/media/box/*.png) may already belong to the user or to another
 installer (for example the CN wizard's 0.6.4 build). Only files that this
 installer actually created are recorded, together with their SHA-256.
@@ -24,12 +25,28 @@ from pathlib import Path
 LEDGER = "banana/.easyrpg-owned.json"
 CN_MARKER = "banana/.cn-easyrpg"
 CORE_REL = "retroarch/cores/easyrpg_libretro.so"
+LIB_DIR_REL = "retroarch/lib"
 GAMES = (".squashfs", ".sqsh", ".zip", ".lzh", ".ldb")
 # Core binaries shipped by previous releases of this app. Used only to
 # recognise an un-ledgered legacy install so a core bump can safely replace
 # our own old binary without ever touching a user-supplied core.
 LEGACY_CORE_SHA256 = frozenset({
-    "79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d",
+    "79c56272a9a8cdce3ea33b02e3bf29d64959b0c71acd29356c1db037ab55275d",  # <=0.6.10
+    "d80987d204a67eb7a6893663451412e57168eeb430a8b54cb85afc5f081b6215",  # 0.7.1
+    "d2799776aa17b8922f7a21287214e754e3a572cd863860ecd565f2e156265a58",  # 0.8.0 (first dual-screen core)
+    "49884561acd715a8f6fdac6d40674497924ea31c55c6c5e2e6cefba1c95dc0ee",  # 0.8.0 (app-dual core, SHM header offset bug)
+    "4c6297bf8bfa219fa7f173a0eeffc46f2d40fba765171022952e74210f261e9f",  # 0.8.0 (SHM offset fixed, menu command duplication)
+    "fb10a84965c880183815e161ed01df67154764c283a689b9b324255f2b56029a",  # 0.8.0 (duplicate menu fixed, B key quits sub-menu)
+    "a11d28a5a7964fbc6e58c6d78a8698dffabef231e5c9382620400a3417630136",  # 0.8.0 (bridge/GBM race)
+    "1872df267ad435293e06631c8aacad9a79b14dc8fae493d98470157d49609c94",  # 0.8.0 (BKEYFIX)
+    "d66a888592d026759ad9fcdf82141c90f04de39847da2c307130ec7244fe03f8",  # 0.8.0 (BATFIX)
+    "e9f5a2803c2f397f09ba9417aaf536527ffe9eb66a4e467eb29a343dd300c8e3",  # 0.8.0 (KEYFLOW)
+    "1926f47b2fcb3ccb76f589dd7519ae8aba966bec57476fac6fe4fd2db9803ceb",  # 0.8.0 (BACKTOGAME)
+    "e74a03d61a1266646f2f6dd6180927b1a32daeac5effada04df7c0f7fa13f3d2",  # 0.8.0 (FLICKERFIX)
+    "69e484169690c6c3ab714104799414003367b1cd83a49a2a7b16fe91251619e4",  # 0.8.0 (FOCUS)
+    "dd7452b4dee726b058ee150ec02cac7f7ebe2a4a76f33eddbff11a52da730106",  # 0.8.0 (XSWITCH)
+    "43ea406c87e336f88aa53e221a458f84fc71ecb8085be44fb112661b3d9244c5",  # 0.8.0 (SHOPFIX)
+    "a1851396ddf74721227921db7a196201754532b98bfa2126dc480d4d88cbc614",  # 0.8.0 (NATIVEKEY)
 })
 
 
@@ -74,42 +91,58 @@ def clear_cn_marker(data):
         pass
 
 
+def install_owned(data, rel, src, owned):
+    """Install one file under DATA if absent, or upgrade it only when we own it.
+
+    Returns True when the ledger needs to be written. Never overwrites a file
+    that is not already recorded as ours.
+    """
+    dst = data / rel
+    try:
+        src_digest = digest(src)
+        if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            owned[rel] = src_digest
+            return True
+        if rel in owned:
+            if digest(dst) == owned[rel] and owned[rel] != src_digest:
+                shutil.copy2(src, dst)
+                owned[rel] = src_digest
+                return True
+        else:
+            # Legacy install without a ledger: adopt only our known old core.
+            # Runtime libraries are never adopted blindly because they may be
+            # supplied by another installer or by the user.
+            if rel == CORE_REL and digest(dst) in LEGACY_CORE_SHA256 and digest(dst) != src_digest:
+                shutil.copy2(src, dst)
+                owned[rel] = src_digest
+                return True
+    except OSError:
+        pass
+    return False
+
+
 def install(data, app):
     owned = read_ledger(data) or {}
     added = False
 
-    # 1) Core: create when absent; on upgrade replace only a core we own and
-    #    that is still unmodified (digest matches the ledger). A pre-existing
-    #    core with no ledger entry or replaced by the user is never touched.
-    src = app / "runtime/easyrpg_libretro.so"
-    dst = data / CORE_REL
-    if src.is_file():
-        src_digest = digest(src)
-        if not dst.exists():
-            try:
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, dst)
-                owned[CORE_REL] = src_digest
+    # 1) Core + runtime libraries: create when absent; on upgrade replace only
+    #    files we own and that are still unmodified (digest matches ledger).
+    #    A pre-existing file with no ledger entry or replaced by the user is
+    #    never touched (except a recognised legacy core of our own).
+    if install_owned(data, CORE_REL, app / "runtime/easyrpg_libretro.so", owned):
+        added = True
+    lib_src = app / "runtime/lib"
+    if lib_src.is_dir():
+        for p in sorted(lib_src.iterdir()):
+            if not p.is_file() or p.is_symlink():
+                continue
+            name = p.name
+            if name.startswith(".") or ".." in Path(name).parts:
+                continue
+            if install_owned(data, LIB_DIR_REL + "/" + name, p, owned):
                 added = True
-            except OSError:
-                pass
-        elif CORE_REL in owned:
-            try:
-                if digest(dst) == owned[CORE_REL] and owned[CORE_REL] != src_digest:
-                    shutil.copy2(src, dst)
-                    owned[CORE_REL] = src_digest
-                    added = True
-            except OSError:
-                pass
-        else:
-            # Legacy install without a ledger: adopt only our known old core.
-            try:
-                if digest(dst) in LEGACY_CORE_SHA256 and digest(dst) != src_digest:
-                    shutil.copy2(src, dst)
-                    owned[CORE_REL] = src_digest
-                    added = True
-            except OSError:
-                pass
 
     # 2) Covers: same rule as install.sh (only for games actually present),
     #    never overwrite an existing cover, record each newly created one.
@@ -164,8 +197,8 @@ def remove(data):
                     p.unlink()
             except OSError:
                 pass
-        # Tidy the cover folders only when they are empty.
-        for rel in ("roms/easyrpg/media/box", "roms/easyrpg/media"):
+        # Tidy only directories that are now empty.
+        for rel in (LIB_DIR_REL, "roms/easyrpg/media/box", "roms/easyrpg/media"):
             try:
                 (data / rel).rmdir()
             except OSError:

@@ -17,13 +17,29 @@ support and bug reports use this project's own
   download URL, embedded upstream version string, file size and MD5/SHA256 —
   is pinned in [`packaging/core-info.txt`](packaging/core-info.txt); the
   binary itself is distributed inside the Release install ZIP and is not
-  committed to git. For v0.7.1 the core embeds
-  `0.8.2-git+6@cb3716d-dirty` (EasyRPG Player 0.8.2 "Haste").
+  committed to git. For v0.8.0 the core embeds `0.8.2`
+  (EasyRPG Player 0.8.2 "Haste", commit `4982236`) and carries the BananaOS
+  dual-screen patch: a persistent RPG Maker menu published over
+  `/dev/shm/easyrpg-menu` to the second display.
 - **[liblcf](https://github.com/EasyRPG/liblcf)** — RPG Maker data library
   linked into the core above, GPL-3.0.
 - **libretro wrapper** — <https://github.com/libretro/easyrpg-libretro>
-  (builds the Player/liblcf sources into a libretro core; the buildbot
-  nightly used for this pinned build).
+  (builds the Player/liblcf sources into a libretro core; the v0.8.0 core is
+  compiled locally with the dual-screen patch).
+
+## Bundled aarch64 runtime libraries (in the install ZIP)
+
+The v0.8.0 core is dynamically linked; 15 SONAME-named `.so` libraries
+(`libbrotlicommon`, `libbrotlidec`, `libexpat`, `libfmt`, `libfreetype`,
+`libglib-2.0`, `libgraphite2`, `libharfbuzz`, `libicudata`, `libicui18n`,
+`libicuuc`, `libpcre`, `libpixman-1`, `libpng16`, `libz`) are collected from
+Ubuntu 22.04 aarch64 multiarch packages and shipped in
+`apps/easyrpg/runtime/lib/`, installed to `/data/retroarch/lib/` under the
+same SHA-256 ownership ledger as the core. Their exact versions/hashes are
+recorded in [`packaging/core-info.txt`](packaging/core-info.txt). Licenses:
+ICU / Unicode-DAVID, zlib, libpng, freetype (FTL/GPL), harfbuzz (MIT),
+glib (LGPL-2.1), expat (MIT), fmt (MIT), brotli (MIT), graphite2 (LGPL),
+pcre (BSD), pixman (MIT).
 
 ## Runtime dependencies (on BananaOS, not bundled)
 

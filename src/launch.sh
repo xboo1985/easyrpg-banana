@@ -3,7 +3,14 @@
 # 装核心/注册系统后打开选择器；选择器里按 Y → 开中文设置面板，
 # 面板关闭后自动回到选择器（不碰 RetroArch 英文菜单）。
 D=/data/store/apps/easyrpg
-[ -f "$D/install.sh" ] && sh "$D/install.sh" >/dev/null 2>&1
+# Normal launch: skip the idempotent installer when core, user RetroArch cfg
+# and system registration are already in place (saves ~1 s on every app open).
+# Store install / upgrade / missing-core recovery still runs install.sh.
+if [ ! -f /data/retroarch/cores/easyrpg_libretro.so ] || \
+   [ ! -f /data/retroarch/retroarch.cfg ] || \
+   ! grep -q '^\[easyrpg\]' /data/banana/systems.conf 2>/dev/null; then
+    [ -f "$D/install.sh" ] && sh "$D/install.sh" >/dev/null 2>&1
+fi
 
 # 自动封面：后台为缺封面的新游戏生成系统货架图标（幂等，已有封面秒过）。
 # 用户往 roms/easyrpg 放进新游戏后，下次打开本应用即自动生成封面。

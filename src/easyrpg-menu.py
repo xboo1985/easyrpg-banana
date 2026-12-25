@@ -239,135 +239,6 @@ def _draw(sdl, ren, tex, x, y, w, h):
         sdl.SDL_RenderCopy(ren, tex, None, ctypes.byref(Rect(x, y, w, h)))
 
 
-def run_menu():
-    vals = load_settings()
-    sdl, ttf = _load_sdl()
-    panel_w, panel_h = _display_size(sdl)
-    win = sdl.SDL_CreateWindow(b"EasyRPG Settings", 0, 0, panel_w, panel_h, 0x00000004)
-    if not win:
-        print("create window failed", file=sys.stderr)
-        return 1
-    ren = sdl.SDL_CreateRenderer(win, -1, 0x02 | 0x04) or sdl.SDL_CreateRenderer(win, -1, 0x01)  # ACCEL|VSYNC
-    _set_logical_size(sdl, ren)
-    # Fonts + colours from the graphical profile (graceful fallback on old images).
-    try:
-        import banana_ui
-        fb = banana_ui.FontBook(ttf)
-        font = fb.open(28, medium=True) or ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
-        font_small = fb.open(20) or ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
-        pal = banana_ui.Palette()
-    except Exception:
-        fb = None
-        font = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 28)
-        font_small = ttf.TTF_OpenFont(FONT_PATH.encode("utf-8"), 20)
-        pal = None
-    ACCENT = pal.accent_light if pal else (255, 220, 100)
-    BG = pal.bg if pal else (18, 18, 26)
-    MUTED = pal.muted if pal else (180, 180, 180)
-    SEL_BG = pal.card_sel if pal else (55, 48, 28)
-    joy = sdl.SDL_JoystickOpen(0)
-
-    # 预渲染：标题、说明、每项的正常/当前值两种纹理
-    title_tex, tw, th = _tex(sdl, ttf, ren, font, tr("EasyRPG 设置", "EasyRPG Settings"))
-    hint_tex, hw, hh = _tex(sdl, ttf, ren, font_small, tr("方向键选择 · A 修改 · B 返回", "D-pad select · A change · B back"), MUTED)
-    row_tex = []  # (label_tex, w, h, value_texs, vw, vh)
-    for key, zn, en, opts, _d in ITEMS:
-        lt, lw, lh = _tex(sdl, ttf, ren, font, "　" + tr(zn, en))
-        vts = []
-        for o in opts:
-            vt, vw, vh = _tex(sdl, ttf, ren, font, o, ACCENT)
-            vts.append((vt, vw, vh))
-        row_tex.append((lt, lw, lh, vts))
-
-    sel = 0
-    running = True
-    dirty = True
-    prev = [0] * 18
-    ev = ctypes.create_string_buffer(128)
-
-    def draw():
-        sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
-        sdl.SDL_RenderClear(ren)
-        y = 30
-        if title_tex:
-            _draw(sdl, ren, title_tex, 40, y, tw, th)
-            y += th + 30
-        for i, (key, zn, en, opts, _d) in enumerate(ITEMS):
-            lt, lw, lh, vts = row_tex[i]
-            val = vals[key]
-            vi = opts.index(val) if val in opts else 0
-            vt, vw, vh = vts[vi]
-            hh = max(lh, vh)
-            if i == sel:
-                sdl.SDL_SetRenderDrawColor(ren, SEL_BG[0], SEL_BG[1], SEL_BG[2], 255)
-                sdl.SDL_RenderFillRect(ren, ctypes.byref(Rect(24, y - 4, 976, hh + 8)))
-                sdl.SDL_SetRenderDrawColor(ren, BG[0], BG[1], BG[2], 255)
-                _draw(sdl, ren, lt, 40, y, lw, lh)
-            else:
-                _draw(sdl, ren, lt, 40, y, lw, lh)
-            _draw(sdl, ren, vt, 500, y, vw, vh)
-            y += hh + 18
-        if hint_tex:
-            _draw(sdl, ren, hint_tex, 40, 768 - 60, hw, hh)
-        sdl.SDL_RenderPresent(ren)
-
-    while running:
-        while sdl.SDL_PollEvent(ev):
-            etype = ctypes.cast(ev, ctypes.POINTER(ctypes.c_uint32)).contents.value
-            if etype == 0x100:
-                running = False
-            elif etype == 0x301:
-                sc = ctypes.cast(ev[16:20], ctypes.POINTER(ctypes.c_int32)).contents.value
-                if sc == 41:
-                    running = False
-                elif sc == 82:  # UP
-                    sel = (sel - 1) % len(ITEMS); dirty = True
-                elif sc == 81:  # DOWN
-                    sel = (sel + 1) % len(ITEMS); dirty = True
-                elif sc == 40:  # RETURN = 修改当前项
-                    k, _zn, _en, opts, _d = ITEMS[sel]
-                    vals[k] = opts[(opts.index(vals[k]) + 1) % len(opts)]
-                    dirty = True
-        if joy:
-            for b in range(18):
-                cur = sdl.SDL_JoystickGetButton(joy, b)
-                if cur and not prev[b]:
-                    if b == 1 and False:  # 物理 B(0?) 不用，占位
-                        pass
-                    if b == 13:  # up
-                        sel = (sel - 1) % len(ITEMS); dirty = True
-                    elif b == 14:  # down
-                        sel = (sel + 1) % len(ITEMS); dirty = True
-                    elif b == 1:  # 物理 A（码 1）：修改当前项
-                        k, _zn, _en, opts, _d = ITEMS[sel]
-                        vals[k] = opts[(opts.index(vals[k]) + 1) % len(opts)]
-                        dirty = True
-                    elif b == 0:  # 物理 B（码 0）：返回
-                        running = False
-                prev[b] = cur
-        if dirty:
-            draw()
-            dirty = False
-        sdl.SDL_Delay(20)
-
-    save_settings(vals)
-    apply_settings(vals)
-    # 清理
-    for t in (title_tex, hint_tex):
-        if t: sdl.SDL_DestroyTexture(t)
-    for lt, _lw, _lh, vts in row_tex:
-        if lt: sdl.SDL_DestroyTexture(lt)
-        for vt, _vw, _vh in vts:
-            if vt: sdl.SDL_DestroyTexture(vt)
-    if fb is not None:
-        fb.close()
-    else:
-        if font: ttf.TTF_CloseFont(font)
-        if font_small: ttf.TTF_CloseFont(font_small)
-    if ren: sdl.SDL_DestroyRenderer(ren)
-    if win: sdl.SDL_DestroyWindow(win)
-    sdl.SDL_Quit()
-    return 0
 
 
 def main():
@@ -376,7 +247,17 @@ def main():
     args = ap.parse_args()
     if args.show:
         return show()
-    return run_menu()
+    try:
+        import banana_appds
+        return banana_appds.show_settings_dual()
+    except Exception as e:
+        print("dual settings unavailable, using legacy:", e, file=sys.stderr)
+        try:
+            import banana_appds
+            banana_appds.stop_bridge()
+        except Exception:
+            pass
+        return run_menu()
 
 
 if __name__ == "__main__":
