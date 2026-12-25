@@ -15,38 +15,32 @@
 
 > **Unofficial.** EasyRPG for BananaOS is an unofficial app for BananaOS. It is not made, endorsed or supported by the BananaOS developers, and is not affiliated with them. Support and bug reports go to this project's own [issue tracker](https://github.com/xboo1985/easyrpg-banana/issues), not to the BananaOS project.
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.8.0"><strong>v0.8.0 · Pre-release</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.8.0"><strong>v0.8.0 · Stable</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 20.9 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 38.9 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
 ## Screenshots
 
-Store tile and dual-screen picker, captured on a real RG DS running BananaOS 0.8.0:
+v0.8.0 APPDSUI dual-screen picker — real 640×480 panel frames rendered on RG DS Plus with 112 games installed:
 
-| Store tile & launch | Picker · 7DAY | Picker · Buried Barbara |
-|:---:|:---:|:---:|
-| ![Store tile](assets/screenshots/01-launcher.png) | ![Picker 7DAY](assets/screenshots/02-picker-7day.png) | ![Picker Buried Barbara](assets/screenshots/03-picker-buried.png) |
-
-The top screen shows cover art, play count / last played / time; the bottom screen is the game list with the launch button. Covers are generated automatically from each game's title screen.
-
-Store listing captures — one per screen, 320×240, from a real device:
-
-| Top screen · details | Bottom screen · list / launch |
+| Top screen · game icon grid | Bottom screen · game details |
 |:---:|:---:|
-| ![Top screen](assets/screenshots/04-screen-top.png) | ![Bottom screen](assets/screenshots/05-screen-bottom.png) |
+| ![Top screen · 3-column icon grid](assets/screenshots/01-picker-top-v080.png) | ![Bottom screen · synopsis and key bar](assets/screenshots/02-picker-bottom-v080.png) |
+
+The top screen shows a PocketMZ-inspired 3-column grid of scraped game icons, filter chips, page dots and the `EASYRPG v0.8.0` badge; the bottom screen shows the selected game's title, author/source, Chinese synopsis panel and a compact A/Y/X/B key bar. The offline database (`assets/gameinfo.json`) covers 114 RPG Maker 2000/2003 titles with 114 unified icons and 114 system shelf boxart images.
 
 ## What this is
 
 EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.2). This repository is a BananaOS store app built around it for the RG DS / RG DS Plus:
 
-- **Game picker** — a single 1024×768 window (shown on the top screen) with the game list on the left and a details pane on the right. KMSDRM fullscreen windows go black on real hardware, so a normal (non-fullscreen) window is used. Scans both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad select, **A** launches, **double-tap B** (or long-press Home) exits.
+- **Dual-screen game picker (APPDSUI)** — a pure-app DRM bridge (`bin/easyrpg-app-bridge`) drives both panels directly: a 3-column scraped game icon grid, filter chips, page dots and version badge on the top screen; title, author/source, Chinese synopsis and A/Y/X/B key bar on the bottom screen. Scans both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad or touch select, **A** launches, **Y** settings, **X** filter, **B** back / exit, Start+Select exits the picker.
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/assets/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
-- **Dual-screen in-game menu (v0.8.0)** — on a BananaOS image with the dual-screen `banana-ui` patch, the upper screen runs the game while the lower screen permanently displays the real RPG Maker menu (the X menu), touch-operable, with native two-step quit confirmation and battle information on the lower display. No system decoration is drawn over the lower screen; on unpatched frontends the core falls back to single-screen gameplay.
-- **Core + bundled runtime libraries** — locally built `easyrpg_libretro.so` for aarch64 from EasyRPG Player 0.8.2 with the dual-screen patch, installed to `/data/retroarch/cores/` together with 15 SONAME libraries in `/data/retroarch/lib/` by `install.sh`; directly launched by `launch-game.sh` (RetroArch with pinned gl/alsa/udev drivers, `LD_LIBRARY_PATH` and `BANANA_DUALSCREEN` exported), so the shelf does not depend on a `core.easyrpg` setting. The pinned build, runtime library hashes and expected core hash are recorded in `packaging/core-info.txt`.
+- **Dual-screen in-game menu (v0.8.0)** — a pure-app bridge (`bin/easyrpg-ds-bridge`) takes DRM master and drives both panels directly, with no system patch: the upper screen follows stock v0.7.1 input (**B / Y** stay on the upper screen in maps and battles), and only **X** pauses the upper screen and pushes EasyRPG's native `Scene_Menu` onto the lower screen; **B** steps back and resumes the upper screen. RetroArch runs with `video_driver = "null"` and never opens `/dev/dri/card0`.
+- **Core + bundled runtime libraries** — locally built `easyrpg_libretro.so` for aarch64 from EasyRPG Player 0.8.2 with the dual-screen patch, installed to `/data/retroarch/cores/` together with 24 SONAME libraries in `/data/retroarch/lib/` by `install.sh`; launched by `launch-game.sh` with `LD_LIBRARY_PATH`, `BANANA_DUALSCREEN` and a temporary RetroArch config (`quit_on_close_content = "true"` so exiting a game returns straight to the picker without changing the system main config). The pinned build, runtime library hashes and expected core hash are recorded in `packaging/core-info.txt`.
 - **Native shelf + clean uninstall** — `install.sh` idempotently registers `[easyrpg]` with `perf = powersave` (battery-first) and `core.easyrpg`, backing up the original config once. `uninstall.sh` restores the config/theme and performs a complete removal of the core, tile and app files, while your games and saves are kept. The ZIP contains no `roms/ports` shortcuts — there are no Ports install/uninstall entries to run. To reinstall after a full uninstall, extract the ZIP again.
 - **Game cover art** — one cover per game is shipped in `packaging/covers/` and installed to `roms/easyrpg/media/box/<game name>.png`, which is where the native shelf (banana-ui) reads box art. Covers use each game's own title screen when it has one, otherwise a text card with the game's name. Install only adds a cover when its game is present and never overwrites one you already have; uninstall removes only the covers it added.
 
@@ -68,7 +62,7 @@ On **RG DS / RG DS Plus** (BananaOS 0.7.1 or 0.8.x):
 3. Open the **EasyRPG** tile once — `launch.sh` registers the app on first start. You can also run `sh /data/store/apps/easyrpg/install.sh` manually.
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
 
-Controls in the picker: D-pad select, **A** launch, **Y** settings, **double-tap B** / long-press Home to exit.
+Controls in the picker: D-pad or lower-screen touch select, **A** launch, **Y** settings, **X** filter, **B** back / exit, Start+Select to exit the picker.
 
 ## Build / package
 

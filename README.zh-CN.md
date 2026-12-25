@@ -15,38 +15,32 @@
 
 > **非官方声明。** EasyRPG for BananaOS 是一款面向 BananaOS 的非官方应用，并非由 BananaOS 开发者制作、认可或支持，也不与其存在任何关联。支持与问题反馈请提交到本项目自己的 [issue 追踪器](https://github.com/xboo1985/easyrpg-banana/issues)，而非 BananaOS 项目。
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.8.0"><strong>v0.8.0 · 预发布</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.8.0"><strong>v0.8.0 · 正式版</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 20.9 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 38.9 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
 </p>
 
 ## 实机截图
 
-商店磁贴与双屏选择器，RG DS / BananaOS 0.8.0 实拍：
+v0.8.0 APPDSUI 双屏选择器，RG DS Plus 真机 640×480 面板帧（已安装 112 款游戏）：
 
-| 商店磁贴与启动 | 选择器 · 7DAY | 选择器 · 埋葬者巴瑞 |
-|:---:|:---:|:---:|
-| ![商店入口](assets/screenshots/01-launcher.png) | ![选择器 7DAY](assets/screenshots/02-picker-7day.png) | ![选择器 埋葬者巴瑞](assets/screenshots/03-picker-buried.png) |
-
-上屏显示封面、游玩次数 / 上次游玩 / 时长，下屏是游戏列表与启动按钮；封面自动从游戏标题画面生成。
-
-商店用双屏抓图（每屏一张，320×240，真机实拍）：
-
-| 上屏 · 详情 | 下屏 · 列表 / 启动 |
+| 上屏 · 游戏图标网格 | 下屏 · 游戏简介 |
 |:---:|:---:|
-| ![上屏](assets/screenshots/04-screen-top.png) | ![下屏](assets/screenshots/05-screen-bottom.png) |
+| ![上屏 · 3 列图标网格](assets/screenshots/01-picker-top-v080.png) | ![下屏 · 简介与按键条](assets/screenshots/02-picker-bottom-v080.png) |
+
+上屏是参考 PocketMZ 的 3 列搜刮游戏图标网格、筛选 chip、页码点与 `EASYRPG v0.8.0` 版本号；下屏显示当前游戏标题、作者/来源、中文简介面板与紧凑的 A/Y/X/B 按键条。离线资料库 `assets/gameinfo.json` 收录 114 款 RPG Maker 2000/2003 游戏，配 114 张统一图标与 114 张系统货架封面。
 
 ## 这是什么
 
 EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.2）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：
 
-- **游戏选择器** —— 单个 1024×768 窗口（显示在上屏），左侧为游戏列表、右侧为详情面板；KMSDRM 全屏窗口在真机上会黑屏，因此使用普通（非全屏）窗口。扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键选、**A 启动**，**双按 B**（或长按返回键 Home）退出；
+- **APPDSUI 双屏游戏选择器** —— 纯 app 桥接（`bin/easyrpg-app-bridge`）直接驱动两块屏：上屏为 3 列搜刮游戏图标网格、筛选 chip、页码点与版本号；下屏为标题、作者/来源、中文简介与 A/Y/X/B 按键条。扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键或下屏触摸选择，**A 启动**、**Y 设置**、**X 筛选**、**B 返回/退出**，Start+Select 退出选择器；
 - **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
 - **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/assets/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
 - **游戏内重启游戏** —— 在游戏中长按 select 键约 1 秒直接重启当前游戏（从标题画面重新开始）；1 秒内松手取消，游戏继续。
-- **双屏常驻游戏菜单（v0.8.0）** —— 在带双屏 `banana-ui` 补丁的 BananaOS 镜像上，上屏实时运行游戏，下屏常驻显示 EasyRPG 游戏内按 X 呼出的原生 RPG Maker 菜单，可触摸操作；触摸退出弹出原生二级确认，战斗信息也显示在下屏。下屏无系统装饰；未打补丁的前端自动退回普通单屏游玩。
-- **核心与运行库** —— 基于 EasyRPG Player 0.8.2 本地编译并加入双屏补丁的 aarch64 `easyrpg_libretro.so`，由 `install.sh` 连同 15 个 SONAME 运行库（`/data/retroarch/lib/`）装入 `/data/retroarch/cores/`，并由 `launch-game.sh` 直接启动 RetroArch（固定 gl/alsa/udev 驱动，导出 `LD_LIBRARY_PATH` 与 `BANANA_DUALSCREEN`），货架不依赖 `core.easyrpg` 设置；固定构建版本、运行库与核心校验值记录在 `packaging/core-info.txt`。
+- **双屏原生游戏菜单（v0.8.0）** —— 纯 app 桥接（`bin/easyrpg-ds-bridge`）取得 DRM master 后直接驱动两块屏，无需系统补丁：上屏按 0.7.1 原生操作（地图/战斗中按 **B / Y** 留在上屏），只有按 **X** 时上屏暂停并把 EasyRPG 原生 `Scene_Menu` 压入下屏，**B** 逐级返回并恢复上屏；RetroArch 使用 `video_driver = "null"`，不访问 `/dev/dri/card0`。
+- **核心与运行库** —— 基于 EasyRPG Player 0.8.2 本地编译并加入双屏补丁的 aarch64 `easyrpg_libretro.so`，由 `install.sh` 连同 24 个 SONAME 运行库（`/data/retroarch/lib/`）装入 `/data/retroarch/cores/`，并由 `launch-game.sh` 导出 `LD_LIBRARY_PATH` 与 `BANANA_DUALSCREEN`，通过临时 RetroArch 配置设置 `quit_on_close_content = "true"`（退出游戏直接回列表，不改系统主配置）；固定构建版本、运行库与核心校验值记录在 `packaging/core-info.txt`。
 - **原生机种与干净卸载** —— `install.sh` 幂等注册 `[easyrpg]`，使用 `perf = powersave`（省电档）并写入 `core.easyrpg`，首次修改前备份原配置；`uninstall.sh` 还原配置/主题图标并执行**完整卸载**：删除核心、磁贴、应用本体，**保留游戏与存档**。安装包不含 `roms/ports`，Ports 里没有安装/卸载入口，无需在 Ports 执行任何操作。完整卸载后如需重装，重新解压 ZIP 即可。
 - **游戏封面** —— 每个游戏一张封面，随包附带在 `packaging/covers/`，安装时复制到 `roms/easyrpg/media/box/<游戏名>.png`（原生货架 banana-ui 读取封面的位置）。有官方标题图的游戏用游戏自带美术，没有的用带游戏名的文字封面。安装只在对应游戏存在时添加封面，且不覆盖你已有的封面；卸载只删除本应用添加的封面。
 
@@ -68,7 +62,7 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 3. 打开 **EasyRPG** 磁贴一次，`launch.sh` 会自动完成注册；也可手动运行 `sh /data/store/apps/easyrpg/install.sh`；
 4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `roms/easyrpg/`。ZIP 不含任何商业游戏。
 
-选择器操作：方向键选、**A 启动**、**Y 设置**、**双按 B**/长按返回退出。
+选择器操作：方向键或下屏触摸选择、**A 启动**、**Y 设置**、**X 筛选**、**B 返回/退出**，Start+Select 退出选择器。
 
 ## 构建 / 打包
 
