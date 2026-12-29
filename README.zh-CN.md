@@ -15,21 +15,21 @@
 
 > **非官方声明。** EasyRPG for BananaOS 是一款面向 BananaOS 的非官方应用，并非由 BananaOS 开发者制作、认可或支持，也不与其存在任何关联。支持与问题反馈请提交到本项目自己的 [issue 追踪器](https://github.com/xboo1985/easyrpg-banana/issues)，而非 BananaOS 项目。
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.8.0"><strong>v0.8.0 · 正式版</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.9.0"><strong>v0.9.0 · 正式版</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 38.9 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.9.0/EasyRPG-v0.9.0-BananaOS-aarch64.zip"><strong>下载 ZIP · AArch64 · 39.8 MiB</strong></a> · <a href="#在-bananaos-070-上安装">安装</a> · <a href="THIRD_PARTY.md">来源与致谢</a>
 </p>
 
 ## 实机截图
 
-v0.8.0 APPDSUI 双屏选择器，RG DS Plus 真机 640×480 面板帧（已安装 112 款游戏）：
+v0.9.0 参考 PocketRM 的 APPDSUI 双屏选择器，RG DS Plus 真机 640×480 面板帧（已安装 112 款游戏）：
 
-| 上屏 · 游戏图标网格 | 下屏 · 游戏简介 |
+| 上屏 · 模糊铺底封面货架 | 下屏 · 游戏详情 |
 |:---:|:---:|
-| ![上屏 · 3 列图标网格](assets/screenshots/01-picker-top-v080.png) | ![下屏 · 简介与按键条](assets/screenshots/02-picker-bottom-v080.png) |
+| ![上屏 · 4×2 模糊铺底封面网格](assets/screenshots/01-picker-top-v090.png) | ![下屏 · 游戏信息与体检行](assets/screenshots/02-picker-bottom-v090.png) |
 
-上屏是参考 PocketMZ 的 3 列搜刮游戏图标网格、筛选 chip、页码点与 `EASYRPG v0.8.0` 版本号；下屏显示当前游戏标题、作者/来源、中文简介面板与紧凑的 A/Y/X/B 按键条。离线资料库 `assets/gameinfo.json` 收录 114 款 RPG Maker 2000/2003 游戏，配 114 张统一图标与 114 张系统货架封面。
+上屏是 4×2 PocketRM 风格封面货架（同图模糊压暗铺底 + 居中清晰标题图）、存档角标、筛选 chip、页码点与 `EASYRPG v0.9.0` 版本号；下屏显示当前游戏完整路径、引擎、大小、简介与来源、真实存档槽、核心版本与 5 键说明。离线资料库 `assets/gameinfo.json` 收录 114 款 RPG Maker 2000/2003 游戏，配 114 张统一图标、114 张模糊底图与 114 张系统货架封面；新拷入的游戏会自动为启动器和系统货架生成封面。
 
 游戏内双屏实机画面（RG DS Plus，上下屏 1024×768）：
 
@@ -43,7 +43,9 @@ v0.8.0 APPDSUI 双屏选择器，RG DS Plus 真机 640×480 面板帧（已安�
 
 EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.2）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：
 
-- **APPDSUI 双屏游戏选择器** —— 纯 app 桥接（`bin/easyrpg-app-bridge`）直接驱动两块屏：上屏为 3 列搜刮游戏图标网格、筛选 chip、页码点与版本号；下屏为标题、作者/来源、中文简介与 A/Y/X/B 按键条。扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键或下屏触摸选择，**A 启动**、**Y 设置**、**X 筛选**、**B 返回/退出**，Start+Select 退出选择器；
+- **APPDSUI 双屏游戏选择器（v0.9.0）** —— 纯 app 桥接（`bin/easyrpg-app-bridge`）直接驱动两块屏：上屏为 PocketRM 风格 4×2 模糊铺底封面货架、存档角标、筛选 chip、页码点与版本号；下屏为完整路径、引擎/大小、中文简介与来源、真实 `.lsd` 存档槽、动态读取的核心版本与体检行。扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键或下屏触摸选择，**A 启动**、**Y 游戏内设置**、**X 筛选**、**L/R 翻页**、**Start 应用设置**，双按 **B** / 长按 Home 退出选择器；
+- **新游戏自动出封面（v0.9.0）** —— `bin/auto-cover-app.py` 仅用标准库 + 系统 SDL2_image/SDL2_ttf，从解包缓存、`.zip`、`.squashfs` 只读挂载或游戏文件夹提取包内 `Title/` 标题图，同时生成启动器资产（`assets/generated/`、`assets/gameicons_blur/`）和 320×448 PocketRM 风格系统货架封面 `<游戏目录>/media/box/<游戏名>.png`，不写系统分区、不动 `banana-ui`。打开选择器时后台自动补缺，已有封面不覆盖；
+- **真实存档 / 核心数据（v0.9.0）** —— 存档数直接读取 `launch-game.sh` 实际使用的 `.easyrpg-{sq,zip}cache/<md5(路径)[:12]>/SaveNN.lsd`，核心行读取 `easyrpg_libretro.so` 内嵌的 `library_version`（EasyRPG Player 0.8.2），不再硬编码；
 - **首次语言选择** —— 第一次打开先选中文或 English，记住选择；选择器与设置面板都跟随；
 - **GBK 标题识别** —— 掌机 Python 没有 CJK 编解码器，应用内置纯 Python GBK 映射表（`src/assets/gbk_table.bin`，打包时生成），《梦日记》这类中文标题正确显示；日文 Shift-JIS 标题优雅回退到目录名；
 - **游戏内重启游戏** —— 在游戏中长按 select 键约 1 秒直接重启当前游戏（从标题画面重新开始）；1 秒内松手取消，游戏继续。
@@ -65,19 +67,19 @@ EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro
 
 在 **RG DS / RG DS Plus**（BananaOS 0.7.1 或 0.8.x）上：
 
-1. 下载 [v0.8.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.8.0/EasyRPG-v0.8.0-BananaOS-aarch64.zip)；
+1. 下载 [v0.9.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.9.0/EasyRPG-v0.9.0-BananaOS-aarch64.zip)；
 2. 解压到第一张卡的 **`/data/store` 目录**。ZIP 顶层直接是 `apps/` 和 `tiles/`，没有 `store/` 外层、也没有 `roms/ports/`；
 3. 打开 **EasyRPG** 磁贴一次，`launch.sh` 会自动完成注册；也可手动运行 `sh /data/store/apps/easyrpg/install.sh`；
 4. 把你自己的 RM2000/2003 游戏**文件夹**（含 `RPG_RT.ldb`）放到任意一张卡的 `roms/easyrpg/`。ZIP 不含任何商业游戏。
 
-选择器操作：方向键或下屏触摸选择、**A 启动**、**Y 设置**、**X 筛选**、**B 返回/退出**，Start+Select 退出选择器。
+选择器操作：方向键或下屏触摸选择、**A 启动**、**Y 游戏内设置**、**X 筛选**、**L/R 翻页**、**Start 应用设置**，双按 **B** / 长按 Home 退出选择器。
 
 ## 构建 / 打包
 
 ```sh
 # 在本仓库目录执行（需要把 aarch64 核心放到 packaging/ 旁边）
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.8.0-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.9.0-BananaOS-aarch64.zip
 ```
 
 没有掌机？见[无设备验证指南](docs/NO-HARDWARE-TESTING.md)：静态校验、QEMU 整机启动，以及哪些项目确实需要真机。
