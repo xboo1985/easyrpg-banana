@@ -620,20 +620,25 @@ def run(force=False, shelf_force=False, limit=0, dry=False):
 
     app_jobs, shelf_jobs = [], []
     for name, path in games:
+        box = box_path_for(path)
+        scraped = os.path.isfile(box)
         if not (db.get(name) and gameinfo.icon_path(db[name])):
             key = cache_key(path)
             cp = os.path.join(GEN_DIR, key + ".png")
             bp = os.path.join(BLUR_DIR, key + ".png")
             if force or not (os.path.isfile(cp) and os.path.isfile(bp)):
-                app_jobs.append((name, path, cp, bp))
-        box = box_path_for(path)
-        if shelf_force or not os.path.isfile(box):
+                # A device-scraped box means no scraping on our side: reuse
+                # that art for the picker pair instead of extracting titles.
+                app_jobs.append((name, path, cp, bp, box if scraped else None))
+        # Never rebuild a scraped box (even with --shelf-force): the handheld
+        # is the source of truth for shelf covers.
+        if not scraped:
             shelf_jobs.append((name, path, box))
     if limit:
         app_jobs, shelf_jobs = app_jobs[:limit], shelf_jobs[:limit]
     if dry:
-        for name, path, _, _ in app_jobs:
-            print("would picker:", name, path)
+        for name, path, _, _, sc in app_jobs:
+            print("would picker:", name, path, "(reuse scraped)" if sc else "")
         for name, path, box in shelf_jobs:
             print("would shelf:", name, box)
         return len(app_jobs) + len(shelf_jobs)
@@ -642,19 +647,32 @@ def run(force=False, shelf_force=False, limit=0, dry=False):
         print("SDL2_image unavailable", file=sys.stderr)
         return 0
     by_path = {}
-    for name, path, cp, bp in app_jobs:
-        by_path.setdefault(path, {"name": name, "app": [], "shelf": []})["app"].append((cp, bp))
+    for name, path, cp, bp, scraped in app_jobs:
+        j = by_path.setdefault(path, {"name": name, "app": [], "shelf": [], "scraped": None})
+        j["app"].append((cp, bp))
+        if scraped:
+            j["scraped"] = scraped
     for name, path, box in shelf_jobs:
-        by_path.setdefault(path, {"name": name, "app": [], "shelf": []})["shelf"].append(box)
+        j = by_path.setdefault(path, {"name": name, "app": [], "shelf": [], "scraped": None})
+        j["shelf"].append(box)
 
     made = shelf_made = 0
     for path, job in by_path.items():
         name = job["name"]
-        try:
-            data = title_for_game(path)
-        except Exception as e:
-            print("extract fail:", name, repr(e), file=sys.stderr)
-            data = None
+        if job["scraped"]:
+            # Reuse the device-scraped cover art (no game extraction at all).
+            try:
+                with open(job["scraped"], "rb") as fh:
+                    data = fh.read()
+            except Exception as e:
+                print("scraped read fail:", name, repr(e), file=sys.stderr)
+                data = None
+        else:
+            try:
+                data = title_for_game(path)
+            except Exception as e:
+                print("extract fail:", name, repr(e), file=sys.stderr)
+                data = None
         if not data:
             print("no title:", name, path)
             continue
@@ -662,7 +680,8 @@ def run(force=False, shelf_force=False, limit=0, dry=False):
             try:
                 if build_pair(data, cp, bp):
                     made += 1
-                    print("picker cover:", name, cache_key(path))
+                    print("picker cover%s:" % (" (scraped)" if job["scraped"] else ""),
+                          name, cache_key(path))
             except Exception as e:
                 print("pair fail:", name, repr(e), file=sys.stderr)
         for box in job["shelf"]:

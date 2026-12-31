@@ -813,6 +813,14 @@ def run_ui(games):
             if os.path.isfile(gen):
                 ip = gen
                 icon_auto = True
+            else:
+                # Device-scraped shelf boxart next to the game: reuse it
+                # instead of generating our own cover.
+                stem = os.path.splitext(os.path.basename(path))[0]
+                box = os.path.join(os.path.dirname(path), "media", "box", stem + ".png")
+                if os.path.isfile(box):
+                    ip = box
+                    icon_auto = True
         icov = disp.load_image(ip) if ip else (b"", 0, 0)
         cov = disp.scale_image(icov, CELL_W, FIT_H, cover=False) if icov[0] else (b"", 0, 0)
         # PocketRM-style blurred backdrop baked offline, or generated on-device.

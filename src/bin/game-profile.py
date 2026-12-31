@@ -162,6 +162,13 @@ def scale_rgba(rgba, w, h, tw, th):
 
 
 def find_cover(game, app):
+    # Device-scraped shelf boxart wins: the handheld already carries covers
+    # (<roms>/media/box/<stem>.png), so EasyRPG must not scrape on its own
+    # when one exists. Bundled/generated art is only a fallback.
+    stem = game_name(game)
+    p = os.path.join(os.path.dirname(game), "media", "box", stem + ".png")
+    if os.path.isfile(p):
+        return p
     gen = os.path.join(app, "assets", "generated")
     blur = os.path.join(app, "assets", "gameicons_blur")
     for var in path_variants(game):
@@ -172,12 +179,6 @@ def find_cover(game, app):
         p = os.path.join(blur, key + ".png")
         if os.path.isfile(p):
             return p
-    # Shelf boxart next to the game (both cards use media/box/<stem>.png).
-    stem = game_name(game)
-    root = os.path.dirname(game)
-    p = os.path.join(root, "media", "box", stem + ".png")
-    if os.path.isfile(p):
-        return p
     return None
 
 
