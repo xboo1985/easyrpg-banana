@@ -52,7 +52,7 @@ cp "$ROOT/src/bin/"* "$STAGE/apps/easyrpg/bin/" 2>/dev/null || true
 cp "$ROOT/src/assets/"* "$STAGE/apps/easyrpg/assets/" 2>/dev/null || true
 # Bundled UI fonts, offline game database, picker icons and shelf boxart.
 # `cp src/assets/*` skips subdirectories, so copy them explicitly.
-for SUB in fonts gameicons gameicons_blur shelfboxes; do
+for SUB in fonts gameicons gameicons_blur shelfboxes ds-skin; do
     if [ -d "$ROOT/src/assets/$SUB" ]; then
         mkdir -p "$STAGE/apps/easyrpg/assets/$SUB"
         cp "$ROOT/src/assets/$SUB/"* "$STAGE/apps/easyrpg/assets/$SUB/" 2>/dev/null || true

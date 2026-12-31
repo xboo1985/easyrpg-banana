@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "default": {
+    "info_bar": true,
+    "idle_logo": true
+  },
+  "games": {}
+}

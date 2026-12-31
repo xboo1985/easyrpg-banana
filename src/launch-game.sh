@@ -204,6 +204,12 @@ elif [ -x "$BRIDGE" ]; then
     done
 fi
 
+# P1 逐游戏 profile：读 assets/gameprofiles.json，生成/清理下屏加载期闲置
+# 封面卡（/dev/shm/easyrpg-idle.rgba，ds_bridge 在核心出帧前显示），并在
+# 情报条被逐款关闭时导出 BANANA_DS_INFO=0（双屏核心读取）。任何失败都不
+# 阻塞启动。
+eval "$(python3 "$D/bin/game-profile.py" "$GAME" "$D" 2>/dev/null)" || true
+
 FIFO=/tmp/easyrpg-retroarch.cmd
 # 0.8.0 的系统主配置把 quit_on_close_content 设回 "0"，而且新增了
 # /data/retroarch/config/<core>/ 按核心配置目录；用 --appendconfig 临时覆盖

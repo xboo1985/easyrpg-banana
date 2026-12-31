@@ -22,8 +22,11 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          src/bin/panel-switcher.sh src/bin/merge-systems.py \
          src/bin/auto-cover.py src/bin/auto-cover-app.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
          src/bin/owned-files.py src/bin/easyrpg-ds-bridge packaging/store-remove.sh \
+         src/bin/game-profile.py src/assets/gameprofiles.json \
          src/bin/bridge-src/app_bridge.cpp src/bin/bridge-src/appds_shm.h \
          src/bin/bridge-src/build_app_bridge.sh \
+         src/bin/bridge-src/ds_bridge.cpp src/bin/bridge-src/dualscreen_shm.h \
+         src/bin/bridge-src/build_ds_bridge.sh \
          tests/regress/regress.py tests/regress/device_runner.py tests/regress/scenarios.json \
          src/assets/gbk_table.bin src/assets/icon.png \
          src/assets/fonts/PixelifySans-Regular.ttf src/assets/fonts/PixelifySans-Medium.ttf \
@@ -31,6 +34,8 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          packaging/covers/manifest.txt; do
     [ -f "$f" ] || bad "missing file: $f"
 done
+[ -d src/assets/ds-skin ] && [ "$(ls -1 src/assets/ds-skin/*.rgba 2>/dev/null | wc -l)" -ge 8 ] \
+    || bad "src/assets/ds-skin shell RGBA files missing (need >= 8: shell_game + 7 accents)"
 [ -d packaging/ds-libs ] && [ "$(ls -1 packaging/ds-libs/*.so* 2>/dev/null | wc -l)" -ge 24 ] || bad "packaging/ds-libs runtime libraries missing (need >= 24)"
 # Every cover in the manifest must exist as a PNG in packaging/covers.
 python3 -I - "$ROOT" <<'PY' || bad "cover manifest/png mismatch"
@@ -76,7 +81,7 @@ python3 -I -m py_compile packaging/gen-gbk-table.py src/easyrpg-picker.py \
     src/easyrpg-menu.py src/langpick.py src/banana_ui.py src/banana_appds.py \
     src/gameinfo.py src/bin/merge-systems.py \
     src/bin/auto-cover.py src/bin/auto-cover-app.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
-    src/bin/owned-files.py || bad "python compile failed"
+    src/bin/owned-files.py src/bin/game-profile.py || bad "python compile failed"
 note "  compiled OK"
 
 note "== 5. Shell scripts: dash syntax =="
@@ -115,6 +120,9 @@ want = {
     'apps/easyrpg/bin/shelf-icon.py': None,
     'apps/easyrpg/bin/unpack-zip.py': None,
     'apps/easyrpg/bin/owned-files.py': None,
+    'apps/easyrpg/bin/game-profile.py': None,
+    'apps/easyrpg/assets/gameprofiles.json': None,
+    'apps/easyrpg/assets/ds-skin/shell_game.rgba': None,
     'apps/easyrpg/bin/easyrpg-ds-bridge': None,
     'apps/easyrpg/bin/easyrpg-app-bridge': None,
     'apps/easyrpg/banana_appds.py': None,
