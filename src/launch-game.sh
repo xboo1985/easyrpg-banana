@@ -24,6 +24,19 @@ STATUS_FILE=/data/roms/easyrpg/.easyrpg-exit.status
 # 清掉上次残留的提示（每次启动都是从干净状态开始）
 rm -f "$STATUS_FILE" 2>/dev/null
 
+# ---- 单实例守护 ----
+# 上一次会话没退干净的 RetroArch/桥接（例如从系统货架原生启动后按 Home 换游戏）
+# 会和本次实例同时运行：双核心 + 双桥接在 1GB 内存机型上必然 OOM 死机
+# （2026-12-31 实测：game.log 出现 Killed，整机假死）。启动前一律清场——
+# 任何残留进程都不属于本次会话，杀掉不影响正常使用。
+if command -v pkill >/dev/null 2>&1; then
+    pkill -f "easyrpg-ds-bridge" 2>/dev/null || true
+    pkill -f "cores/easyrpg_libretro" 2>/dev/null || true
+    pkill -f "easyrpg/panel-switcher.sh" 2>/dev/null || true
+    pkill -f "easyrpg-restart.request" 2>/dev/null || true
+    sleep 1
+fi
+
 # 自动封面：系统货架入口（run = launch-game.sh %ROM%）不经过 launch.sh，
 # 所以在这里也后台补一次——为缺封面的新游戏生成系统货架图标（幂等，已有秒过）。
 # setsid 完全脱离本脚本会话，避免被后面的 setsid retroarch / trap / wait 影响；
