@@ -22,6 +22,9 @@ for f in VERSION LICENSE THIRD_PARTY.md README.md README.zh-CN.md \
          src/bin/panel-switcher.sh src/bin/merge-systems.py \
          src/bin/auto-cover.py src/bin/auto-cover-app.py src/bin/shelf-icon.py src/bin/unpack-zip.py \
          src/bin/owned-files.py src/bin/easyrpg-ds-bridge packaging/store-remove.sh \
+         src/bin/bridge-src/app_bridge.cpp src/bin/bridge-src/appds_shm.h \
+         src/bin/bridge-src/build_app_bridge.sh \
+         tests/regress/regress.py tests/regress/device_runner.py tests/regress/scenarios.json \
          src/assets/gbk_table.bin src/assets/icon.png \
          src/assets/fonts/PixelifySans-Regular.ttf src/assets/fonts/PixelifySans-Medium.ttf \
          src/assets/fonts/OFL.txt \

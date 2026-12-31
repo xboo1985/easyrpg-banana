@@ -1,0 +1,13 @@
+{
+  "thresholds": {"mean_abs": 2.0, "changed_frac": 0.005, "pixel_tol": 24},
+  "scenarios": [
+    {"name": "grid-all",      "screen": null,      "pick": null,
+     "desc": "main grid, full library, first game selected"},
+    {"name": "detail-saves",  "screen": null,      "pick": "=野比大雄的生化危机",
+     "desc": "game info page with real save slots (10) and offline db entry"},
+    {"name": "page-settings", "screen": "settings","pick": null,
+     "desc": "START app settings page"},
+    {"name": "page-lang",     "screen": "lang",    "pick": null,
+     "desc": "first-run language page"}
+  ]
+}

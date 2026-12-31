@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch pinned aarch64 core
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh packaging/fetch-core.sh
+
+      - name: Self-checks + build install ZIP
+        run: sh packaging/check.sh
+
+      - name: Upload built ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: EasyRPG-install-zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(tr -d ' \r\n' < VERSION)
+          (cd dist && sha256sum EasyRPG-v"$VER"-BananaOS-aarch64.zip > "SHA256SUMS-v${VER//./}")
+          if gh release view "v$VER" > /dev/null 2>&1; then
+            echo "release v$VER already exists; uploading assets"
+            gh release upload "v$VER" dist/* --clobber
+          else
+            gh release create "v$VER" dist/* \
+              --title "EasyRPG v$VER" \
+              --notes "Automated release of EasyRPG v$VER for BananaOS (aarch64). See release-notes-$VER.md in the repository for details." \
+              --verify-tag
+          fi

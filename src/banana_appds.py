@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import time
+import zlib
 
 W, H = 640, 480
 HEADER = 64
@@ -149,6 +150,11 @@ class Canvas:
         idx = self.seq & 1
         off = HEADER + idx * FRAME_BYTES
         self.mm[off:off + FRAME_BYTES] = buf
+        # Frame CRC for the bridge's keep-last-frame validation (header pad
+        # offset 36). zlib.crc32 is C-speed (~1ms for 1.2 MB). Written before
+        # frame_index/seq so the bridge never sees crc > pixels. A zero CRC
+        # means "legacy producer"; the bridge accepts those frames as-is.
+        struct.pack_into("<I", self.mm, 36, zlib.crc32(self.mm[off:off + FRAME_BYTES]) & 0xFFFFFFFF)
         # Publish frame_index and seq last so the bridge sees a complete frame.
         # MAP_SHARED on tmpfs is immediately visible to the bridge; msync is
         # unnecessary and would block on every frame.
