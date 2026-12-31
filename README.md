@@ -15,21 +15,21 @@
 
 > **Unofficial.** EasyRPG for BananaOS is an unofficial app for BananaOS. It is not made, endorsed or supported by the BananaOS developers, and is not affiliated with them. Support and bug reports go to this project's own [issue tracker](https://github.com/xboo1985/easyrpg-banana/issues), not to the BananaOS project.
 
-<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.9.0"><strong>v0.9.0 · Stable</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
+<p align="center"><a href="https://github.com/xboo1985/easyrpg-banana/releases/tag/v0.9.1"><strong>v0.9.1 · Stable</strong></a> · BananaOS 0.7.1 / 0.8.x</p>
 
 <p align="center">
-  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.9.0/EasyRPG-v0.9.0-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 39.8 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
+  <a href="https://github.com/xboo1985/easyrpg-banana/releases/download/v0.9.1/EasyRPG-v0.9.1-BananaOS-aarch64.zip"><strong>Download ZIP · AArch64 · 39.9 MiB</strong></a> · <a href="#install-on-bananaos-070">Install</a> · <a href="THIRD_PARTY.md">Credits and sources</a>
 </p>
 
 ## Screenshots
 
-v0.9.0 PocketRM-inspired APPDSUI dual-screen picker — real 640×480 panel frames rendered on RG DS Plus with 112 games installed:
+v0.9.1 PocketRM-inspired APPDSUI dual-screen picker — real 640×480 panel frames rendered on RG DS Plus with 112 games installed:
 
 | Top screen · shelf cover grid | Bottom screen · game details |
 |:---:|:---:|
 | ![Top screen · 4x2 blurred cover grid](assets/screenshots/01-picker-top-v090.png) | ![Bottom screen · game info and health](assets/screenshots/02-picker-bottom-v090.png) |
 
-The top screen shows a 4×2 grid of PocketRM-style covers (blurred dimmed backdrop + centered crisp title art), save-slot badges, filter chips, page dots and the `EASYRPG v0.9.0` badge; the bottom screen shows the selected game's full path, engine, file size, synopsis and source, real save slots, bundled core version and a 5-key legend. The offline database (`assets/gameinfo.json`) covers 114 RPG Maker 2000/2003 titles with 114 unified icons, 114 blurred backdrops and 114 system shelf boxart images. Newly added games get covers generated automatically for both the picker and the system shelf.
+The top screen shows a 4×2 grid of PocketRM-style covers (blurred dimmed backdrop + centered crisp title art), save-slot badges, filter chips, page dots and the `EASYRPG v0.9.1` badge; the bottom screen shows the selected game's full path, engine, file size, synopsis and source, real save slots, bundled core version and a 5-key legend. The offline database (`assets/gameinfo.json`) covers 114 RPG Maker 2000/2003 titles with 114 unified icons, 114 blurred backdrops and 114 system shelf boxart images. Newly added games get covers generated automatically for both the picker and the system shelf.
 
 In-game dual screen on RG DS Plus (upper panel 1024×768 gameplay, lower panel native RPG Maker menu):
 
@@ -43,9 +43,9 @@ During gameplay **B / Y** stay on the upper screen; pressing **X** freezes the u
 
 EasyRPG Player is an open-source interpreter for RPG Maker 2000/2003 games (the libretro core is EasyRPG Player 0.8.2). This repository is a BananaOS store app built around it for the RG DS / RG DS Plus:
 
-- **Dual-screen game picker (APPDSUI, v0.9.0)** — a pure-app DRM bridge (`bin/easyrpg-app-bridge`) drives both panels directly: a PocketRM-style 4×2 shelf cover grid (blurred dimmed backdrop + centered crisp title art), save badges, filter chips, page dots and version badge on the top screen; full path, engine, size, Chinese synopsis and source, real `.lsd` save slots, dynamically detected core version and health rows on the bottom screen. Scans both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad or touch select, **A** launches, **Y** in-game settings, **X** filter, **L/R** page, **Start** app settings, double **B** / long Home exits the picker.
-- **Automatic cover art for new games (v0.9.0)** — `bin/auto-cover-app.py` extracts the game's own `Title/` artwork from the unpack cache, `.zip`, `.squashfs` mount or game folder using only stdlib + system SDL2_image/SDL2_ttf. It generates both picker assets (`assets/generated/`, `assets/gameicons_blur/`) and 320×448 PocketRM-style system shelf boxart in `<game-dir>/media/box/<stem>.png`, without touching the system partition or `banana-ui`. Runs in the background on picker launch; existing boxart is never overwritten.
-- **Real save / core data (v0.9.0)** — save counts are read from the actual `.easyrpg-{sq,zip}cache/<md5(path)[:12]>/SaveNN.lsd` directories used by `launch-game.sh`, and the core line reads the `library_version` string embedded in `easyrpg_libretro.so` (EasyRPG Player 0.8.2) instead of a hardcoded value.
+- **Dual-screen game picker (APPDSUI, v0.9.1)** — a pure-app DRM bridge (`bin/easyrpg-app-bridge`) drives both panels directly: a PocketRM-style 4×2 shelf cover grid (blurred dimmed backdrop + centered crisp title art), save badges, filter chips, page dots and version badge on the top screen; full path, engine, size, Chinese synopsis and source, real `.lsd` save slots, dynamically detected core version and health rows on the bottom screen. Scans both SD cards (`roms/easyrpg/` folders, `.zip`/`.lzh`/`.squashfs` packs). D-pad or touch select, **A** launches, **Y** in-game settings, **X** filter, **L/R** page, **Start** app settings, double **B** / long Home exits the picker.
+- **Automatic cover art for new games (v0.9.1)** — `bin/auto-cover-app.py` extracts the game's own `Title/` artwork from the unpack cache, `.zip`, `.squashfs` mount or game folder using only stdlib + system SDL2_image/SDL2_ttf. It generates both picker assets (`assets/generated/`, `assets/gameicons_blur/`) and 320×448 PocketRM-style system shelf boxart in `<game-dir>/media/box/<stem>.png`, without touching the system partition or `banana-ui`. Runs in the background on picker launch; existing boxart is never overwritten.
+- **Real save / core data (v0.9.1)** — save counts are read from the actual `.easyrpg-{sq,zip}cache/<md5(path)[:12]>/SaveNN.lsd` directories used by `launch-game.sh`, and the core line reads the `library_version` string embedded in `easyrpg_libretro.so` (EasyRPG Player 0.8.2) instead of a hardcoded value.
 - **First-run language choice** — Chinese / English is asked once and remembered. The picker and the settings panel follow it.
 - **Chinese game titles from GBK `RPG_RT.ini`** — the handheld's Python has no CJK codecs, so a pure-Python GBK table (`src/assets/gbk_table.bin`, generated at build time) decodes titles like `梦日记` correctly; Shift-JIS titles fall back gracefully.
 - **Restart Game in Game** — Hold the select button in the game for about 1 second to restart the current game from its title screen. Releasing before 1 second cancels, and the game continues.
@@ -67,7 +67,7 @@ Both devices use the same ZIP, with identical install and uninstall steps.
 
 On **RG DS / RG DS Plus** (BananaOS 0.7.1 or 0.8.x):
 
-1. Download the [v0.9.0 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.9.0/EasyRPG-v0.9.0-BananaOS-aarch64.zip).
+1. Download the [v0.9.1 ZIP](https://github.com/xboo1985/easyrpg-banana/releases/download/v0.9.1/EasyRPG-v0.9.1-BananaOS-aarch64.zip).
 2. Extract it into the **`/data/store` folder** of the first card. The ZIP root holds `apps/` and `tiles/` directly — no `store/` wrapper and no `roms/ports/` entries.
 3. Open the **EasyRPG** tile once — `launch.sh` registers the app on first start. You can also run `sh /data/store/apps/easyrpg/install.sh` manually.
 4. Put your own RM2000/2003 game **folders** (containing `RPG_RT.ldb`) in `roms/easyrpg/` on either card. The ZIP contains no commercial games.
@@ -79,7 +79,7 @@ Controls in the picker: D-pad or lower-screen touch select, **A** launch, **Y** 
 ```sh
 # from this repo: build the install ZIP (needs the aarch64 core next to packaging/)
 sh packaging/build-package.sh /path/to/easyrpg_libretro.so
-# -> dist/EasyRPG-v0.9.0-BananaOS-aarch64.zip
+# -> dist/EasyRPG-v0.9.1-BananaOS-aarch64.zip
 ```
 
 No handheld? See [Testing without a device](docs/NO-HARDWARE-TESTING.md) for the static checks, QEMU boot test and what genuinely needs real hardware.
