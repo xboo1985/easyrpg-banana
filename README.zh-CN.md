@@ -41,7 +41,7 @@ v0.9.1 参考 PocketRM 的 APPDSUI 双屏选择器，RG DS Plus 真机 640×480 
 
 ## 这是什么
 
-EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源解释器（libretro 核心为 EasyRPG Player 0.8.2）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：
+EasyRPG Player 是运行 RPG Maker 2000/2003 游戏的开源模拟器（libretro 核心为 EasyRPG Player 0.8.2）。本仓库是为 RG DS / RG DS Plus + BananaOS 做的一个商店应用：
 
 - **APPDSUI 双屏游戏选择器（v0.9.1）** —— 纯 app 桥接（`bin/easyrpg-app-bridge`）直接驱动两块屏：上屏为 PocketRM 风格 4×2 模糊铺底封面货架、存档角标、筛选 chip、页码点与版本号；下屏为完整路径、引擎/大小、中文简介与来源、真实 `.lsd` 存档槽、动态读取的核心版本与体检行。扫描两张卡的 `roms/easyrpg/` 目录（文件夹型游戏与 `.zip`/`.lzh`/`.squashfs` 包）；方向键或下屏触摸选择，**A 启动**、**Y 游戏内设置**、**X 筛选**、**L/R 翻页**、**Start 应用设置**，双按 **B** / 长按 Home 退出选择器；
 - **新游戏自动出封面（v0.9.1）** —— `bin/auto-cover-app.py` 仅用标准库 + 系统 SDL2_image/SDL2_ttf，从解包缓存、`.zip`、`.squashfs` 只读挂载或游戏文件夹提取包内 `Title/` 标题图，同时生成启动器资产（`assets/generated/`、`assets/gameicons_blur/`）和 320×448 PocketRM 风格系统货架封面 `<游戏目录>/media/box/<游戏名>.png`，不写系统分区、不动 `banana-ui`。打开选择器时后台自动补缺，已有封面不覆盖；
