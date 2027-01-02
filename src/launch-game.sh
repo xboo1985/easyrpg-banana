@@ -24,6 +24,28 @@ STATUS_FILE=/data/roms/easyrpg/.easyrpg-exit.status
 # 清掉上次残留的提示（每次启动都是从干净状态开始）
 rm -f "$STATUS_FILE" 2>/dev/null
 
+# 崩溃日志：持久化、滚动保留最近 50 条，纯事件驱动（只在崩溃时追加，
+# 无周期采样）。RA_LOG 每局都会清空重写，这里负责留下历史现场。
+CRASH_LOG=/data/roms/easyrpg/crash.log
+append_crash_log() {
+    mkdir -p "$(dirname "$CRASH_LOG")" 2>/dev/null || return 0
+    {
+        printf '==== %s rc=%s game=%s ====\n' \
+            "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo unknown)" "$1" "$GAME"
+        tail -n 30 "$RA_LOG" 2>/dev/null
+        printf '\n'
+    } >> "$CRASH_LOG" 2>/dev/null || return 0
+    # 超过 50 条时裁掉最旧的，避免无限膨胀
+    if command -v awk >/dev/null 2>&1; then
+        START=$(awk '/^==== /{c++; ln[c]=NR} END{if(c>50) print ln[c-50]; else print 0}' "$CRASH_LOG" 2>/dev/null)
+        if [ "${START:-0}" -gt 0 ]; then
+            tail -n +"$START" "$CRASH_LOG" > "$CRASH_LOG.tmp" 2>/dev/null \
+                && mv -f "$CRASH_LOG.tmp" "$CRASH_LOG" 2>/dev/null
+            rm -f "$CRASH_LOG.tmp" 2>/dev/null
+        fi
+    fi
+}
+
 # ---- 单实例守护 ----
 # 上一次会话没退干净的 RetroArch/桥接（例如从系统货架原生启动后按 Home 换游戏）
 # 会和本次实例同时运行：双核心 + 双桥接在 1GB 内存机型上必然 OOM 死机
@@ -331,6 +353,8 @@ while :; do
     # 真正的崩溃/加载失败：RetroArch 自行退出且 RC 为其它非零值（如 139/1）。
     if [ "$RC" -ne 0 ] && [ "$RC" -ne 137 ]; then
         printf 'game_crash\nrc=%s\n' "$RC" > "$STATUS_FILE" 2>/dev/null
+        # 崩溃现场持久化（追加式，滚动 50 条），供事后排查
+        append_crash_log "$RC"
     fi
     exit $RC
 done
